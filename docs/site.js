@@ -267,8 +267,182 @@ function makePortrait(){
  return draw;
 }
 
-// Both scenes use the original print as a texture atlas. The roof and
-// landscape are camera layers, independent of the walker and his clothing.
+// The two scarves carry the same ten bytes. Work in a local 600-unit
+// frame so the cuts, typography and wind have the same proportions.
+function makeSignature(g,surface,random){
+ const {sin,cos,PI}=Math, tau=2*PI;
+ const clamp=x=>Math.max(0,Math.min(1,x));
+ const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+ const name='ByteSlayer';
+ const bytes=Array.from(new TextEncoder().encode(name),n=>n.toString(16).toUpperCase());
+ // Angular small caps drawn as filled strokes. B and S extend above
+ // the cap line. The terminal of R continues into the blade.
+ const glyphs={
+  B:'M0 0H42L54 11V29L46 37L54 44V64L42 76H0ZM16 14V31H34L38 27V17L35 14ZM16 44V62H34L38 58V48L34 44Z',
+  Y:'M-2 0H16L27 29L40 0H57L35 46V76H18V46Z',
+  T:'M0 0H56L51 16H35V76H18V16H0Z',
+  E:'M1 0H54L49 15H18V30H47L43 44H18V61H54L49 76H1Z',
+  S:'M1 12L14 0H58L52 15H21L18 18V27L53 42V63L40 76H-3L3 61H33L36 58V51L1 36Z',
+  L:'M2 0H19V60H49L43 76H2Z',
+  A:'M-6 76L15 0H39L59 76H41L38 61H15L12 76ZM19 47H35L27 15Z',
+  R:'M0 0H42L54 12V39L43 50H37L64 84L39 76L20 49H17V76H0ZM17 15V35H34L38 31V19L34 15Z'
+ };
+ const mark=surface(600,128), m=mark.getContext('2d',{willReadFrequently:true});
+ const metal=m.createLinearGradient(0,16,0,111);
+ for(const [at,color] of [[0,'#c7a0ff'],[.29,'#fffaff'],[.58,'#f6e6ff'],[1,'#bd81ff']])metal.addColorStop(at,color);
+ m.fillStyle=metal;
+ for(const [i,letter] of [...name.toUpperCase()].entries()){
+  const tall=i===0||i===4;
+  m.save();m.translate(15+i*57.3+(i>4?3:0),tall?16:30);
+  m.transform(.91,0,-.19,tall?1.23:.93,7,0);
+  m.fill(new Path2D(glyphs[letter]),'evenodd');m.restore();
+ }
+ const ink=m.getImageData(0,0,600,128).data;
+ // Split the ink on the same diagonal as the sword, before the burst.
+ const halves=[-1,1].map(side=>{
+  const part=surface(600,128),c=part.getContext('2d');
+  c.beginPath();c.moveTo(0,131);c.lineTo(600,-9.4);
+  c.lineTo(600,side*200);c.lineTo(0,side*200);c.closePath();c.clip();
+  c.drawImage(mark,0,0);
+  return {part,side};
+ });
+ const shards=[];
+ for(let x=0;x<600;x+=6)for(let y=0;y<128;y+=5){
+  if(ink[4*(600*y+x)+3]<120)continue;
+  shards.push({x,y:y-64,delay:x/920+random()*.24,drift:random()*240+80,
+   arc:(random()-.5)*235,light:random(),width:1+random()*3});
+ }
+ // Cache the penumbra and glints instead of blurring every spark.
+ function halo(width,height,color){
+  const c=surface(width,height),h=c.getContext('2d');
+  h.translate(width/2,height/2);h.scale(width/2,height/2);
+  const grad=h.createRadialGradient(0,0,0,0,0,1);
+  grad.addColorStop(0,color);grad.addColorStop(.45,color+'a0');grad.addColorStop(1,color+'00');
+  h.fillStyle=grad;h.fillRect(-1,-1,2,2);
+  return c;
+ }
+ const shadow=halo(820,340,'#120524'), aura=halo(236,169,'#9429ff'), hot=halo(150,150,'#efaaff');
+ const hex=surface(400,36),font=hex.getContext('2d');
+ font.font='bold 28px monospace';font.fillStyle='#f4ceff';
+ bytes.forEach((pair,i)=>font.fillText(pair,40*i,28));
+ const threads=Array.from({length:17},(_,i)=>({
+  offset:(i-8)*6,phase:random()*tau,weight:random(),length:265+random()*420
+ }));
+ const cinders=Array.from({length:105},(_,i)=>({
+  born:random(),speed:.31+random()*.35,depth:random(),seed:random()*tau,
+  bank:(random()-.5)*260,byte:i<10?i:-1
+ }));
+ function tip(x,y,alpha){
+  g.globalAlpha=alpha;g.drawImage(aura,x-118,y-84);
+  g.drawImage(hot,x-56,y-56,112,112);
+  g.fillStyle='#fffaff';
+  g.beginPath();g.moveTo(x-94,y+2);g.lineTo(x-6,y-3);g.lineTo(x+3,y-41);
+  g.lineTo(x+4,y-3);g.lineTo(x+89,y-3);g.lineTo(x+3,y+3);g.lineTo(x-5,y+46);
+  g.lineTo(x-5,y+4);g.fill();
+ }
+ function current(t,charge){
+  // The filaments share the gust, but fan apart towards their tips.
+  g.save();g.globalCompositeOperation='lighter';
+  for(const f of threads){
+   const a=f.phase-t*3.4;
+   const y=f.offset+12*sin(a*.72);
+   const reach=f.length+43*sin(a*.65);
+   const tail=y*1.92+44*sin(a+3)+Math.sign(y)*charge*46;
+   g.globalAlpha=(.13+.39*f.weight)*(.7+.24*sin(a)+.18*charge);
+   g.fillStyle=f.weight>.73?'#b470fa':'#7131c6';
+   g.beginPath();g.moveTo(-155,y*.34-25);
+   g.bezierCurveTo(80,y+sin(a)*43,202,y*.7+48*cos(a),reach,tail);
+   g.bezierCurveTo(201,y*.7+48*cos(a)+2,85,y+sin(a)*43+13*f.weight,-155,y*.34-25);g.fill();
+  }
+  for(const v of cinders){
+   const u=(t*v.speed+v.born)%1, k=sin(PI*u);
+   const x=-48+715*u, y=v.bank*(.24+u)+24*sin(v.seed-5*u+t*2)+charge*(v.bank<0?-60:60)*k;
+   const w=(1+v.depth*4)*k, stretch=2.5+8*v.depth+charge*4;
+   g.globalAlpha=k*(.28+.65*v.depth);
+   if(v.byte>=0){
+    const size=21+8*v.depth;
+    g.globalAlpha*=.65*(1-charge);
+    g.drawImage(hex,v.byte*40,0,40,36,x,y-size/2,size*1.1,size);
+   }else{
+    g.fillStyle=v.depth>.84?'#f1baff':'#9e42f7';
+    g.beginPath();g.moveTo(x-w*stretch,y+v.bank*-.017);g.lineTo(x,y-w/2);
+    g.lineTo(x+w*2,y);g.lineTo(x-2*w,y+w/2);g.fill();
+   }
+  }
+  g.restore();
+ }
+ function lettering(age){
+  const incoming=smooth((age-.94)/.93);
+  const leaving=smooth((age-3.06)/.81);
+  const blade=clamp((age-2.84)/.39);
+  g.save();
+  g.globalAlpha=.94*(incoming-leaving);
+  g.drawImage(shadow,-181,-164,950,328);
+  g.drawImage(shadow,-121,-144,840,280);
+  g.globalCompositeOperation='lighter';
+  for(const p of shards){
+   const arrive=smooth((age-.88-p.delay)/.62);
+   const exit=smooth((age-2.97-p.delay*.48)/.77);
+   if(arrive===0||exit===1)continue;
+   const flow=arrive+exit-1;
+   const x=p.x+p.drift*flow;
+   const y=p.y+flow*(p.arc+34*sin(flow*5+p.x*.01))+exit*(p.y<67-.234*p.x?-68:68);
+   const v=Math.abs(flow);
+   if(v<.015||v>.985)continue;
+   g.globalAlpha=(.27+p.light*.72)*sin(PI*v);
+   g.fillStyle=p.light>.84?'#ffeaff':p.light>.43?'#b663ff':'#7223ef';
+   g.fillRect(x,y,3+p.width*16*v,p.width);
+  }
+  g.restore();
+  // A narrow travelling edge seals the loose strokes into solid lettering.
+  const front=clamp((age-1.23)/.86)*670;
+  const back=clamp((age-3.03)/.61)*670;
+  const parting=smooth((age-2.84)/.39)*smooth((3.66-age)/.55);
+  for(const {part,side} of halves){
+   g.globalAlpha=1;
+   const offset=side*parting*9;
+   if(front===670&&back===0){
+    g.drawImage(part,offset,-64+offset);
+    continue;
+   }
+   for(let y=0;y<128;y+=4){
+    const j=sin(y*40)*21+cos(y*13)*11;
+    const left=Math.max(0,back-35+j),right=Math.min(600,front-35+j);
+    if(right>left)g.drawImage(part,left,y,right-left,4,left+offset,y-64+offset,right-left,4);
+   }
+  }
+  // The ordered hexadecimal signature is only visible while the name holds.
+  const lock=smooth((age-1.92)/.3)*smooth((3.04-age)/.21);
+  if(lock>0){
+   g.globalAlpha=.91*lock;
+   for(let i=0;i<bytes.length;i++)g.drawImage(hex,i*40,0,40,36,107+40*i,47,31,28);
+   g.fillStyle='#d790ff';
+   g.fillRect(37,60,55,2);g.fillRect(512,60,51,2);
+  }
+  if(front>0&&front<670)tip(front-28,-5,sin(front*PI/670)*.83);
+  if(blade>0&&blade<1){
+   const x=-65+720*blade,y=67-.234*x;
+   g.save();g.globalCompositeOperation='lighter';
+   g.globalAlpha=sin(PI*blade);g.fillStyle='#bd66ff';
+   g.beginPath();g.moveTo(-105,95);g.quadraticCurveTo(60,50,x,y-7);
+   g.lineTo(x+100,y-21);g.quadraticCurveTo(90,58,-105,95);g.fill();
+   g.fillStyle='#fff4ff';
+   g.beginPath();g.moveTo(-80,86);g.lineTo(x,y-2.8);g.lineTo(x+74,y-17);g.lineTo(x,y+2);g.fill();
+   tip(x,y,sin(PI*blade));g.restore();
+  }
+  g.globalAlpha=1;
+ }
+ return (t,age)=>{
+  // Let the complete signature linger for a beat before the cut.
+  age-=clamp((age-2.32)/.48)*.48;
+  const charge=smooth((age-.74)*1.8)*smooth((4.2-age)*1.6);
+  current(t,charge);
+  if(age>.85&&age<4.24)lettering(age);
+ };
+}
+
+// Draw only the scarf over the original rooftop portrait. The close-up
+// has separate ink layers for the hat, sword and shoulder.
 function makeRonin(image, rooftop){
  const W=rooftop?2172:1536, H=rooftop?724:1024;
  const screen=document.createElement('canvas');
@@ -277,6 +451,7 @@ function makeRonin(image, rooftop){
  const g=screen.getContext('2d');
  const tau=Math.PI*2, sin=Math.sin, cos=Math.cos;
  const clamp=x=>Math.max(0,Math.min(1,x));
+ const mobile=matchMedia('(max-width:740px)');
  let seed=3457;
  const rand=()=> (seed=seed*16807%2147483647)/2147483647;
  function surface(w,h){
@@ -288,7 +463,7 @@ function makeRonin(image, rooftop){
   c.translate(-x,-y);
   c.clip(new Path2D(path));
   c.drawImage(image,0,0);
-  return {ink,x,y,w,h,shape:new Path2D(path)};
+  return {ink,x,y,w,h};
  }
  function paint(p,px=0,py=0,angle=0,dx=0,dy=0){
   g.save();g.translate(px+dx,py+dy);g.rotate(angle);
@@ -317,56 +492,46 @@ function makeRonin(image, rooftop){
    b.clip(new Path2D('M765 586L928 518L1034 537L1096 587L984 676L904 716L823 665Z'));
    b.drawImage(image,811,356,254,172,777,500,298,213);b.restore();
   }else{
-   const sky=surface(W,H), a=sky.getContext('2d');
-   // Backlit cloud banks recede behind the figure in three planes.
-   a.drawImage(image,0,0);
-   a.save();a.translate(2806,-116);a.scale(-1,1);
-   a.drawImage(image,505,208,950,509,450,236,990,510);a.restore();
-   a.save();a.translate(2915,0);a.scale(-1,1);
-   a.drawImage(image,910,390,459,201,750,330,955,314);a.restore();
-   const tone=a.createLinearGradient(0,145,0,580);
-   tone.addColorStop(0,'#38304f');tone.addColorStop(.47,'#9483bce0');tone.addColorStop(1,'#cab0ff33');
-   a.fillStyle=tone;a.fillRect(1280,80,910,571);
-   a.globalCompositeOperation='destination-in';
-   a.filter='blur(16px)';a.fillStyle='#fff';
-   a.fill(new Path2D('M1364 210L1482 122L1740 102L1774 148L1912 188L1990 237L2172 179L2220 160V367L2110 344L2100 433L1891 478L1856 572L1420 698L1306 641L1314 480Z'));
+   // Limit the underpainting to the silk. Keep every pixel of the
+   // figure, the katana, and the entire roof locked to the original.
    b.save();
-   b.clip(new Path2D('M0 0H2172V447Q1840 551 1380 596L0 700Z'));
-   b.drawImage(sky,0,0);b.restore();
+   b.clip(new Path2D(silk));
+   const haze=b.createLinearGradient(0,155,0,415);
+   haze.addColorStop(0,'#493459');haze.addColorStop(.52,'#452966');haze.addColorStop(1,'#60487d');
+   b.fillStyle=haze;b.fillRect(1550,150,630,270);
+   b.globalAlpha=.27;
+   b.drawImage(image,1010,373,368,212,1550,150,630,270);
+   b.restore();
   }
   return bg;
  }
- // Each strand has a fixed collar, a travelling bending wave and a
- // frayed edge. Break the weave into individual squares at that edge.
- function cloth(p,split,amplitude,phase){
-  const {x,y,w,h,ink}=p;
-  const tile=rooftop?8:10, start=Math.floor(w*split/tile)*tile;
-  const flecks=[];
-  const c=ink.getContext('2d');
-  for(let i=start;i<w;i+=tile)for(let j=0;j<h;j+=tile){
-   if(!c.isPointInPath(p.shape,i+3,j+3))continue;
-   const f=(i-start)/(w-start);
-   if(rand()>.04+.96*f**1.4)continue;
-   c.clearRect(i,j,tile,tile);
-   flecks.push({i,j,f,life:rand(),speed:.35+.44*rand(),drift:rand()-.52,
-    light:rand(),color:rand()>.6?"#7f42ad":"#542871"});
-  }
-  const step=rooftop?5:7;
-  return (time,dy)=>{
-   const wave=u=>dy*(1-u)+amplitude*u*(sin(7.2*u-4.1*time+phase)+.34*sin(14*u-5.2*time+phase));
+ // The glow and flying strokes emerge from behind the shoulder.
+ const behindShoulder=rooftop?new Path2D('M1610 0H2172V724H1570V335Q1589 310 1550 273L1550 216L1610 178Z'):null;
+ const silk='M1582 231Q1638 271 1680 209Q1732 173 1786 186L1760 197L1812 223Q1897 213 1921 258L1890 243Q1932 288 1982 259Q2092 198 2172 240V330Q2131 296 2087 285L2110 312L2055 321L2022 343L2058 373L2073 387Q2014 396 1976 388Q1889 424 1825 395L1764 358L1681 367L1597 322L1582 290Z';
+ // The fabric remains anchored at the collar. Wind passes down its
+ // length, and the slash lifts the two tails in opposite directions.
+ function cloth(p,amplitude,phase){
+  const {x,y,w,h,ink}=p, step=rooftop?4:6;
+  // A band of loose fibers travels with the hem. Sample strips of the
+  // actual textile so the streams inherit its highlights and folds.
+  const fibers=Array.from({length:88},()=>({
+   u:.46+.47*rand(), v:.15+.7*rand(), offset:rand(), rate:.4+.56*rand(),
+   spread:rand()-.5, length:15+85*rand(), thickness:1+rand()*4
+  }));
+  return (time,dy,cut)=>{
+   const sway=u=>amplitude*u*(sin(7.2*u-3.3*time+phase)+.34*sin(14*u-4.7*time+phase))
+    +dy*(1-u)+cut*u*u*(phase?53:-28);
    for(let i=0;i<w;i+=step){
-    const width=Math.min(step,w-i);
-    g.drawImage(ink,i,0,width,h,x+i,y+wave(i/w),width+.52,h);
+    const width=Math.min(step,w-i), u=i/w;
+    g.globalAlpha=1-(.43+.48*cut)*clamp((u-.62)/.38)**2;
+    g.drawImage(ink,i,0,width,h,x+i,y+sway(u),width+.47,h);
    }
-   for(const v of flecks){
-    const a=(v.life+time*v.speed)%1, travel=a*a;
-    const X=x+v.i+travel*(rooftop?182:282)*(.72+v.light);
-    const Y=y+v.j+wave(v.i/w)+travel*(v.drift*210-53)+a*10*sin(9*a+v.i);
-    const size=tile*(1.02-.68*travel);
-    g.globalAlpha=1-travel;
-    g.fillStyle=a<.27?v.color:v.light>.92?'#f7d5ff':v.light>.68?'#c085ff':v.light>.36?'#9b44ed':'#602894';
-    g.fillRect(X,Y,size,size);
-    if(a>.45&&v.light>.935)g.fillRect(X-2.1*size,Y,size*1.5,1.5);
+   for(const f of fibers){
+    const life=(f.offset+time*f.rate)%1;
+    const dx=f.u*w,sy=f.v*h;
+    g.globalAlpha=sin(life*Math.PI)*(.54+.43*cut);
+    g.drawImage(ink,dx,sy,13,f.thickness,x+dx+life*life*211,
+     y+sy+sway(f.u)+life*f.spread*(118+99*cut),13+life*f.length,f.thickness*(1-.65*life));
    }
    g.globalAlpha=1;
   };
@@ -376,109 +541,59 @@ function makeRonin(image, rooftop){
   const body=piece(100,429,747,595,'M133 1024L142 933L201 837L164 839L210 755L162 774L173 744L262 579Q243 545 315 525Q384 425 475 436Q641 428 679 526L721 588L824 802L814 809L838 887L688 867L582 946L457 986L446 1024Z');
   const arm=piece(113,492,410,532,'M123 1024L145 926L200 838L167 845L209 755L162 774L170 747L262 574Q271 517 410 500L493 533L521 692L459 775L393 886L271 1024Z');
   const sword=piece(661,332,140,246,'M663 553L689 512Q644 476 706 472L758 342Q774 330 795 355L747 487Q798 537 744 533L736 567Z');
-  const upper=cloth(piece(502,455,1020,295,'M503 493Q587 454 663 506L754 569L798 580Q1001 509 1100 574C1205 579 1306 421 1503 521Q1425 457 1333 549L1453 580L1392 579Q1506 606 1515 719L1459 655L1409 634L1330 590L1234 640L1314 628L1240 681L1278 727L1129 663L1017 635L915 626L886 658L738 639L596 552Z'),.54,30,0);
-  const lower=cloth(piece(650,586,663,340,'M658 595Q793 638 904 665Q1093 742 1200 771L1144 776L1284 831L1251 825L1293 912L1220 850L1189 799L1131 796L1091 833L991 818L950 849L833 773L773 701Z'),.40,39,1.2);
-  return (t,a)=>{
-   const tilt=sin(a), rise=9*cos(2*a+.38), roll=sin(a-.52);
-   g.save();g.translate(10*tilt,rise);
-   paint(sword,680,566,.05*roll);
-   paint(head,403,462,.029*roll,-5*roll,3*cos(2*a-.4));
+  const upper=cloth(piece(502,455,1020,295,'M503 493Q587 454 663 506L754 569L798 580Q1001 509 1100 574C1205 579 1306 421 1503 521Q1425 457 1333 549L1453 580L1392 579Q1506 606 1515 719L1459 655L1409 634L1330 590L1234 640L1314 628L1240 681L1278 727L1129 663L1017 635L915 626L886 658L738 639L596 552Z'),25,0);
+  const lower=cloth(piece(650,586,663,340,'M658 595Q793 638 904 665Q1093 742 1200 771L1144 776L1284 831L1251 825L1293 912L1220 850L1189 799L1131 796L1091 833L991 818L950 849L833 773L773 701Z'),30,1.2);
+  return (t,cut)=>{
+   const a=t*tau/5.6, tilt=sin(a), rise=4*cos(a+.38), roll=sin(a-.52);
+   g.save();g.translate(4*tilt,rise);
+   paint(sword,680,566,.017*roll);
+   paint(head,403,462,.013*roll,-5*roll,3*cos(2*a-.4));
    paint(body,394,880,.012*tilt);
-   paint(arm,397,565,-.041*roll,4*tilt,4*sin(a));
-   lower(t,-rise);upper(t,-rise*.55);g.restore();
+   paint(arm,397,565,-.019*roll,4*tilt,4*sin(a));
+   lower(t,-rise,cut);upper(t,-rise*.55,cut);g.restore();
   };
  }
- // Stabilize the capstones against the planted foot. Project a repeating
- // strip along the curved ridge, fading into the distant part of the roof.
- function ridge(){
-  const tile=surface(384,144), c=tile.getContext('2d');
-  for(let i=0;i<384;i++){
-   const x=1690+i;
-   const y=555-.164*i-.000146*i*i;
-   c.drawImage(image,x,y+1,1,144,i,0,1,144);
-  }
-  c.fillStyle='#ab97c6';c.fillRect(0,0,384,2);
-  c.fillStyle='#342b48';c.fillRect(0,2,384,2);
-  c.globalCompositeOperation='destination-in';
-  const fade=c.createLinearGradient(0,24,0,65);
-  fade.addColorStop(0,'#fff');fade.addColorStop(1,'#fff0');
-  c.fillStyle=fade;c.fillRect(0,0,384,144);
-  const loop=surface(768,144),l=loop.getContext('2d');
-  l.drawImage(tile,0,0);l.drawImage(tile,384,0);
-  const curve=[[837,637],[1050,626],[1250,607],[1390,592],[1520,578],[1670,557],[1800,535],[1935,508],[2060,479],[2172,446]];
-  return distance=>{
-   for(let n=1;n<curve.length;n++){
-    const [x,y]=curve[n-1], [right,end]=curve[n], length=right-x;
-    g.save();g.transform(1,(end-y)/length,0,1,x,y);
-    g.globalAlpha=clamp((x-810)/390);
-    g.drawImage(loop,((x-distance)%384+384)%384,0,length,144,0,0,length+.4,144);
-    g.restore();
-   }
-  };
+ function banner(){
+  const scarf=cloth(piece(1560,160,612,265,silk),17,0);
+  return (t,cut)=>scarf(t,0,cut);
  }
- function walk(){
-  const floor=ridge();
-  const hat=piece(1395,115,306,172,'M1400 268Q1416 229 1497 152L1593 150L1656 140L1687 125L1632 167L1668 163L1581 201L1618 216L1564 210L1568 262L1504 270L1485 232Z');
-  const body=piece(1423,218,343,305,'M1485 262L1547 225L1589 227L1602 328L1626 368L1673 382L1653 384L1754 402L1721 414L1738 434L1661 431L1618 477L1520 497L1466 487L1482 396L1430 367L1434 352L1487 371L1492 305Z');
-  const coat=piece(1500,388,351,151,'M1514 394L1628 416L1733 448L1799 460L1816 478L1848 515L1752 498L1766 526L1694 510L1678 522L1612 506L1588 518L1513 470Z');
-  const skirt=piece(1425,381,113,119,'M1484 389L1532 390L1521 489L1429 484Z');
-  const pants=piece(1410,395,193,165,'M1478 402L1558 428L1546 472L1515 527L1483 534L1444 531L1422 511L1432 493Z');
-  const shin=piece(1413,517,80,73,'M1439 523L1485 532L1450 584L1416 577Z');
-  const shoe=piece(1376,562,89,36,'M1381 582Q1393 586 1423 568L1454 571L1455 585L1387 595Z');
-  const scarf=cloth(piece(1558,175,614,239,'M1560 236Q1623 268 1675 219L1730 187L1781 183L1764 202L1812 225L1882 227L1916 251L1903 241L1944 281L2037 241L2098 230L2172 242V326L2080 283L2030 334L2059 390L1993 388L1856 404L1774 359L1671 360L1609 333Z'),.28,24,0);
-  // Footfall follows the slope of the ridge. During stance, the boot
-  // travels with the tiles. In swing, lift the heel and bend the knee.
-  function leg(phase,x,lift,near){
-   const swing=clamp((phase-.55)/.45);
-   const track=phase<.55?phase/.55:.5+.5*cos(Math.PI*swing);
-   const ankleX=x-93+186*track;
-   const sole=585-.129*(ankleX-1500)-31*sin(Math.PI*swing);
-   const hipX=x+(near?-12:12), hipY=394+lift;
-   const dx=ankleX-hipX,dy=sole-14-hipY;
-   const d=Math.hypot(dx,dy), bend=Math.sqrt(Math.max(0,96**2-d*d*.25));
-   const kneeX=hipX+dx*.5-bend*dy/d,kneeY=hipY+dy*.5+bend*dx/d;
-   const thigh=Math.atan2(hipX-kneeX,kneeY-hipY);
-   const calf=Math.atan2(kneeX-ankleX,sole-14-kneeY);
-   g.save();g.strokeStyle=near?'#201c2a':'#100e17';g.lineCap='round';
-   g.lineWidth=34;g.beginPath();g.moveTo(hipX,hipY);g.lineTo(kneeX,kneeY);g.lineTo(ankleX,sole-15);g.stroke();
-   g.translate(ankleX,sole-14);g.rotate(calf-.48);
-   g.scale(.97,Math.hypot(kneeX-ankleX,kneeY-sole+14)/53);
-   paint(shin,0,0,0,-1435,-572);g.restore();
-   paint(shoe,1435,575,-.36*sin(tau*swing)*sin(Math.PI*swing),ankleX-1435,sole-589);
-   g.save();g.translate(hipX,hipY);g.rotate(thigh-.42);
-   g.scale(.97,Math.hypot(kneeX-hipX,kneeY-hipY)/126);
-   paint(pants,0,0,0,-1517,-402);g.restore();
-   if(near)paint(skirt,1506,398,(thigh-.42)*.55,hipX-1506,lift);
-  }
-  return (t,a)=>{
-   const x=1524+38*cos(.46*t), dx=x-1524;
-   const lift=7.5*cos(a*2-.56)-.129*dx;
-   const phase=(a/tau)%1;
-   floor(186*a/(.55*tau)+dx);
-   leg((phase+.5)%1,x,lift,false);
-   paint(coat,1524,405,.054*sin(4*t),dx,lift);
-   leg(phase,x,lift,true);
-   paint(hat,1515,255,.026*sin(a+.7),dx+3*sin(a),lift+2*sin(2*a));
-   g.save();g.translate(dx,0);scarf(t,lift);g.restore();
-   paint(body,1526,397,.022*sin(a),dx,lift);
-  };
- }
- let bg,actor,last=-1;
+ let bg,actor,signature,last=-1,cycleStart=0;
+ const replay=()=>{
+  if(last-cycleStart>4.65)cycleStart=last-.9;
+ };
+ const host=image.parentElement;
+ host.addEventListener('pointerenter',replay);
+ host.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('a,button'))replay();
+ });
  return t=>{
   if(!image.naturalWidth||!image.complete||t-last<1/35)return;
   const box=(bg?screen:image).getBoundingClientRect();
   if(!box.width||box.bottom<0||box.top>innerHeight)return;
   if(!bg){
-   bg=backdrop();actor=rooftop?walk():closeup();
-   // Limit the frame buffer on small displays while retaining detail on HiDPI.
-   const scale=rooftop?1:Math.min(1,Math.max(.5,box.width*2/W));
+   bg=backdrop();actor=rooftop?banner():closeup();
+   signature=makeSignature(g,surface,rand);
+   const scale=rooftop?1:Math.min(1,Math.max(.6,box.width*2/W));
    screen.width=Math.round(W*scale);screen.height=Math.round(H*scale);
    g.scale(screen.width/W,screen.height/H);
    image.after(screen);image.classList.add('animated-source');
   }
+  if(last<0||t-last>1||t-cycleStart>8.6)cycleStart=t;
   last=t;
+  const age=t-cycleStart;
+  const cut=clamp((age-1.03)*3)*clamp((4.38-age)*2.5);
   g.drawImage(bg,0,0);
-  actor(t,t*tau/1.82);
+  actor(t,cut);
+  // Keep the inscription inside the visible part of a cropped mobile banner.
+  const crop=Math.max(0,W-H*box.width/box.height);
+  const right=W-crop*(mobile.matches ? .10 : .50);
+  g.save();
+  if(behindShoulder)g.clip(behindShoulder);
+  g.translate(rooftop?1643:903,rooftop?304:623);
+  const scale=rooftop?Math.min(.81,(right-1662)/600):.995;
+  g.rotate(rooftop?-.062:-.104);g.scale(scale,scale);
+  signature(t,age);
+  g.restore();
  };
 }
 
