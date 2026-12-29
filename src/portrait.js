@@ -89,7 +89,7 @@ function makePortrait(){
    g.restore();
   }
  }
- function draw(t){
+ function draw(t,age){
   last=t;
   if(!base.naturalWidth)return;
   // A short anticipation, two beats of laughter, then the eyes light up.
@@ -97,24 +97,36 @@ function makePortrait(){
   const prep=bell(u,.29,.16);
   const first=bell(u,.64,.17), second=bell(u,1.09,.16),third=bell(u,1.41,.12);
   const beat=first+.89*second+.56*third;
-  const smile=ease((u-.37)/.2)*ease((1.66-u)/.21);
+  const fire=age<0?0:ease(age/.15)*ease((2-age)/.3);
+  const smile=(1-fire)*ease((u-.37)/.2)*ease((1.66-u)/.21);
   const open=smile*(.23+.76*beat);
-  const flare=bell(u,1.79,.12);
+  const flare=bell(u,1.79,.12)+fire;
   const blink=bell(u,4.6,.063);
-  const close=Math.max(smile,blink);
+  const close=Math.max(smile,blink*(1-fire));
   const idle=Math.sin(t*tau/3.6);
   const angle=.037*idle-.095*prep+smile*(.145+.105*beat)-.036*flare;
   g.setTransform(1,0,0,1,-46,0);
   g.fillStyle='#42264a';g.fillRect(46,0,350,350);
   g.save();
   g.translate(221+3*idle+6*smile,175+3*idle+12*prep-17*beat-4*smile);
-  g.rotate(angle);const zoom=1.08+.015*idle+.063*prep+.045*beat+.04*flare;
+  g.rotate(angle+.16*fire);const zoom=1.08+.23*fire+.015*idle+.063*prep+.045*beat+.04*flare;
   g.scale(zoom,zoom);g.translate(-221,-175);g.drawImage(base,0,0);
+  if(fire){
+   g.globalAlpha=fire*.62;g.globalCompositeOperation='multiply';
+   g.fillStyle='#d22d3d';g.fillRect(0,0,442,350);
+   g.globalCompositeOperation='source-over';g.globalAlpha=1;
+  }
   eye(170,191,.45,25,23,close,.5+.45*idle,flare);
   eye(278,158,-.12,25,28,close,.5+.45*idle,flare);
   laugh(open);
   g.restore();
-  steam(t,smile);
+  steam(t+fire*age,smile+fire);
+  if(fire){
+   g.save();g.globalAlpha=fire;
+   const rim=g.createRadialGradient(221,175,91,221,175,177);
+   rim.addColorStop(0,'#ff420000');rim.addColorStop(.83,'#ff410068');rim.addColorStop(1,'#fff3ac');
+   g.fillStyle=rim;g.fillRect(46,0,350,350);g.restore();
+  }
   for(const el of all('.portrait canvas')){
    el.getContext('2d').drawImage(surface,0,0);
   }

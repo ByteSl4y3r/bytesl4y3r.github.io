@@ -37,11 +37,13 @@
   maple('#bd7aff','#763ad0','#efd7ff'), maple('#a657ef','#4c259e','#d594ff'),
   maple('#cc7afa','#713da8','#ffd4ff'),maple('#9642e7','#6323a4','#c987ff')
  ];
- const portrait=makePortrait();
+ const portrait=makePortrait(), ember=makeEmber(), leaf=makeBurn(ctx,sprites);
+ let age=-1,sceneTime=0;
  const scene=$('.hero-art');
+ const homeRonin=makeRonin(scene.querySelector('img'),false), profileRonin=makeRonin($('.profile-banner>img'),true);
  let gustAt=-9,travel=0;
  const gust=()=>{
-  if(!playing||t-gustAt<1.6)return;
+  if(!playing||age>=0||t-gustAt<1.6)return;
   if(gustAt>=0)travel+=1-Math.exp(-(t-gustAt)*1.75);
   gustAt=t;
  };
@@ -71,7 +73,7 @@
    ctx.globalAlpha=.92*Math.sin(Math.PI*v)**.6;
    ctx.translate(r.left+r.width*px,r.top+r.height*py);
    ctx.rotate(i+v*tau*1.4);ctx.scale(Math.cos(i+v*8),1);
-   ctx.drawImage(sprites[i%4],-size/2,-size/2,size,size);
+   leaf(sprites[i%4],size,age,i);
    ctx.restore();
   }
   for(const p of sparks){
@@ -94,7 +96,7 @@
    ctx.rotate(a+.85*Math.sin(t*1.7+p.bank)+p.bank+2.5*gustTravel);
    ctx.scale(.93*Math.cos(flip),.87+.13*wave);
    ctx.globalAlpha=alpha;
-   ctx.drawImage(sprites[p.index],-scale/2,-scale/2,scale,scale);
+   leaf(sprites[p.index],scale,age,p.phase);
    ctx.restore();
   }
  }
@@ -115,7 +117,11 @@
  }
  function draw(){
   ctx.clearRect(0,0,width,height);
-  if(playing){portrait(t);aroundRonin()}
+  if(playing){
+   portrait(sceneTime,age);
+   homeRonin(sceneTime);profileRonin(sceneTime);
+   aroundRonin();
+  }
   const article=document.body.classList.contains('reading-mode');
   const hero=$('.intro').getBoundingClientRect();
   const bio=$('.bio-copy')?.getBoundingClientRect();
@@ -141,14 +147,17 @@
    ctx.save();
    ctx.globalAlpha=alpha;
    ctx.translate(x,y);ctx.rotate(bank);ctx.scale(Math.cos(pitch),tilt);
-   ctx.drawImage(p.sprite,-p.size/2,-p.size/2,p.size,p.size);ctx.restore();
+   leaf(p.sprite,p.size,age,p.phase);ctx.restore();
   }
  }
  function tick(now){
   if(!playing||document.hidden)return;
   const elapsed=now-previous;
   if(elapsed>=1000/60-1){
-   if(previous)t+=Math.min(elapsed,70)/1000;
+   age=ember.age();
+   const dt=previous?Math.min(elapsed,70)/1000:0;
+   sceneTime+=dt;
+   if(age<0||age>1.68)t+=dt;
    previous=now;draw();
   }
   raf=requestAnimationFrame(tick);
@@ -158,6 +167,7 @@
   if(playing&&!document.hidden)raf=requestAnimationFrame(tick);
  }
  function enable(on){
+  ember.stop();age=-1;
   playing=on;document.body.classList.toggle('still',!on);
   button.title=on?'Pause animations':'Play animations';
   button.setAttribute('aria-label',button.title);

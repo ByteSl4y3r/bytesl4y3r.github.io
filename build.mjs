@@ -37,14 +37,15 @@ for(const [id,[pkg,file]] of Object.entries(fonts)){
  css=css.replace('FONT_'+id,path);
 }
 write('credits.txt',['lucide',...Object.values(fonts).map(([pkg])=>pkg)].map(p=>p+'\n'+read('node_modules/'+p+'/LICENSE')).join('\n'));
-const script=['site','portrait','maples'].map(n=>read('src/'+n+'.js')).join('\n');
+const script=['site','portrait','ronin','ember','maples'].map(n=>read('src/'+n+'.js')).join('\n');
 const js='const posts='+JSON.stringify(posts)+';\n'+script.replace(/ICON_([a-zA-Z]+)/g,(_,name)=>svg(name));
 const version=content=>createHash('sha256').update(content).digest('hex').slice(0,12);
 const social=read('src/social.html').trim();
-const portrait='<span class="portrait"><img src="LOGO_IMG" alt=""><canvas width="350" height="350" aria-hidden="true"></canvas></span>';
+const portrait='<img src="LOGO_IMG" alt=""><canvas width="350" height="350" aria-hidden="true"></canvas>';
 const html=read('src/layout.html')
  .replace('ABOUT_HERE',read('src/about.html'))
- .replaceAll('PORTRAIT_HERE',portrait)
+ .replace('PORTRAIT_HERE','<span class="portrait">'+portrait+'</span>')
+ .replace('PORTRAIT_HERE','<button type="button" class="portrait" aria-label="Hold to ignite the leaves">'+portrait+'</button>')
  .replace('SOCIAL_HOME',social)
  .replace('SOCIAL_ABOUT',social.replaceAll('</a>','ICON_ArrowUpRight</a>'))
  .replace('<title>','<meta name="description" content="Digital forensics, blue team investigations and CTF writeups by Amr Khaled, also known as ByteSlayer."><title>')

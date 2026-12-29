@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Digital forensics, blue team investigations and CTF writeups by Amr Khaled, also known as ByteSlayer."><title>ByteSlayer · Amr Khaled</title><link rel="icon" href="assets/luffy.jpg"><link rel="stylesheet" href="design.css?v=8076bedc5e28">
+<meta name="description" content="Digital forensics, blue team investigations and CTF writeups by Amr Khaled, also known as ByteSlayer."><title>ByteSlayer · Amr Khaled</title><link rel="icon" href="assets/luffy.jpg"><link rel="stylesheet" href="design.css?v=bd31d8108154">
 </head>
 <body>
 <canvas aria-hidden="true" id="leaves"></canvas>
@@ -23,7 +23,7 @@
 <a href="https://www.linkedin.com/in/amr-khaled-090253256" target="_blank" rel="noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 7v10h3V9H5zm1.5-4.9a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 1 0 0-3.5zM10 9v10h3v-5.1c0-1.4.6-2.4 1.85-2.4 1.2 0 1.65.85 1.65 2.35V19h3v-5.7c0-3-1.23-4.55-3.6-4.55-1.4 0-2.3.64-2.95 1.55V9H10z" fill-rule="evenodd"/></svg>LinkedIn</a>
 <a href="https://discord.com/users/609099367323926529" target="_blank" rel="noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M5.2 4.6Q7 3.7 9 3.4L9.6 4.7a15 15 0 0 1 4.8 0l.6-1.3q2 .3 3.8 1.2C21.7 8.9 23 12 23 16.7a18 18 0 0 1-5.6 3l-1.2-2a11 11 0 0 0 2-1.1l-.5-.4a13 13 0 0 1-11.4 0l-.5.4a11 11 0 0 0 2 1.1l-1.2 2a18 18 0 0 1-5.6-3C1 12 2.3 8.9 5.2 4.6zM6.3 12.2a2 2.3 0 1 0 4 0 2 2.3 0 1 0-4 0zm7.4 0a2 2.3 0 1 0 4 0 2 2.3 0 1 0-4 0z" fill-rule="evenodd"/></svg>Discord</a>
 </div></div>
-<img class="hero-art" src="assets/ronin.webp" alt="A ronin and a dragon beneath the violet moon">
+<div class="hero-art"><img src="assets/ronin.webp" alt="A ronin and a dragon beneath the violet moon"></div>
 </section>
 <section id="writeups" class="collection">
 <div class="heading"><h2>Writeups</h2><div class="tools">
@@ -36,7 +36,7 @@
 <div id="profile" class="bio" hidden>
  <div class="profile-banner">
    <img src="assets/eclipse.webp" loading="lazy" alt="">
-   <div class="profile-title"><span class="portrait"><img src="assets/luffy.jpg" alt=""><canvas width="350" height="350" aria-hidden="true"></canvas></span>
+   <div class="profile-title"><button type="button" class="portrait" aria-label="Hold to ignite the leaves"><img src="assets/luffy.jpg" alt=""><canvas width="350" height="350" aria-hidden="true"></canvas></button>
    <div><span>About me</span><h1>Amr Khaled</h1><a class="results-link" href="#ctf-results">CTF results <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></a></div></div>
  </div>
  <div class="story">
@@ -67,7 +67,7 @@
     <dl>
      <div><dt>CyShield CTF 2026 Finals <span>Red0ps</span></dt><dd>4th</dd></div>
      <div><dt>CyShield CTF 2025 Finals <span>Blue0ps</span></dt><dd>9th</dd></div>
-     <div><dt>ICMTC 2025</dt><dd>5th overall <span>2nd in Blue Team</span></dd></div>
+     <div><dt>ICMTC 2025 <span>Blue0ps</span></dt><dd>5th overall <span>2nd in Blue Team</span></dd></div>
      <div><dt>HTB University CTF 2025 <span>Alexandria University · 34/34&nbsp;solved</span></dt><dd>54th worldwide <span>2nd in Egypt</span></dd></div>
      <div><dt>Holmes CTF 2025 <a href="#watchmans-residue">The Watchman’s Residue <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></dt><dd>88th <span>of 7,085 teams</span></dd></div>
      <div><dt>IEEE Victoris 4.0 <span>Blue0ps · <a href="#victoris-osint">OSINT writeup <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></span></dt><dd>5th</dd></div>
@@ -794,4 +794,4 @@ Heisen-9 remote snapshot.kdbx .kdbx 286683 2 286680 2  514769496 11:09.7 DataOve
 <p>This suggests that the attacker may have leveraged weak permissions or exploited a flaw in the system.</p>
 <p>Thanks for reading</p>
 </template><template id="img-webstrike"><img alt="" src="assets/blade.webp"></template>
-<script src="site.js?v=77c6d546576a"></script></body></html>
+<script src="site.js?v=abf9e0b1c508"></script></body></html>
