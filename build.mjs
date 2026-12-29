@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import {marked} from 'marked';
 import * as icons from 'lucide';
 const read=f=>fs.readFileSync(f,'utf8');
@@ -37,11 +38,23 @@ for(const [id,[pkg,file]] of Object.entries(fonts)){
 }
 write('credits.txt',['lucide',...Object.values(fonts).map(([pkg])=>pkg)].map(p=>p+'\n'+read('node_modules/'+p+'/LICENSE')).join('\n'));
 const script=['site','portrait','maples'].map(n=>read('src/'+n+'.js')).join('\n');
+const js='const posts='+JSON.stringify(posts)+';\n'+script.replace(/ICON_([a-zA-Z]+)/g,(_,name)=>svg(name));
+const version=content=>createHash('sha256').update(content).digest('hex').slice(0,12);
+const social=read('src/social.html').trim();
+const portrait='<span class="portrait"><img src="LOGO_IMG" alt=""><canvas width="350" height="350" aria-hidden="true"></canvas></span>';
 const html=read('src/layout.html')
+ .replace('ABOUT_HERE',read('src/about.html'))
+ .replaceAll('PORTRAIT_HERE',portrait)
+ .replace('SOCIAL_HOME',social)
+ .replace('SOCIAL_ABOUT',social.replaceAll('</a>','ICON_ArrowUpRight</a>'))
  .replace('<title>','<meta name="description" content="Digital forensics, blue team investigations and CTF writeups by Amr Khaled, also known as ByteSlayer."><title>')
- .replace('<style>STYLE_HERE</style>','<link rel="stylesheet" href="design.css">')
- .replace(/<script>const posts=[\s\S]*?<\/script>/,'<script src="site.js"></script>')
+ .replace('<style>STYLE_HERE</style>',`<link rel="stylesheet" href="design.css?v=${version(css)}">`)
+ .replace(/<script>const posts=[\s\S]*?<\/script>/,`<script src="site.js?v=${version(js)}"></script>`)
  .replaceAll('LOGO_IMG','assets/luffy.jpg').replace('ART_IMG','assets/ronin.webp')
  .replace(/ICON_([a-zA-Z]+)/g,(_,name)=>svg(name)).replace('TEMPLATES_HERE',()=>templates.join('\n'));
-write('site.js','const posts='+JSON.stringify(posts)+';\n'+script.replace(/ICON_([a-zA-Z]+)/g,(_,name)=>svg(name)));
+write('about.html',html
+ .replace('<title>ByteSlayer · Amr Khaled</title>','<title>About · ByteSlayer</title>')
+ .replace('<div id="landing">','<div id="landing" hidden>')
+ .replace('<div id="profile" class="bio" hidden>','<div id="profile" class="bio">'));
+write('site.js',js);
 write('index.html',html);write('design.css',css);write('.nojekyll','');

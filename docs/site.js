@@ -36,6 +36,7 @@ document.addEventListener('keydown',e=>{
  if(!zoom.open&&(e.key==='/'||((e.ctrlKey||e.metaKey)&&e.key==='k'))){e.preventDefault();$('#find').click()}
 });
 const reader=$('#reader');
+const defaultPage=$('#profile').hidden?'home':'about';
 let outline=[],selected=-1,pinned=null;
 const resizeOutline=new ResizeObserver(()=>trackSection(true));
 function trackSection(force=false){
@@ -90,15 +91,17 @@ reader.addEventListener('click',e=>{
 });
 function route(){
  resizeOutline.disconnect();outline=[];selected=-1;pinned=null;
- const key=location.hash.slice(1)||'home';
+ const key=location.hash.slice(1)||defaultPage;
  active=posts.find(p=>p.slug===key);
- const about=key==='about',landing=!active&&!about;
- const current=active?(active.source==='Blog'?'blog':'writeups'):key;
+ const about=key==='about'||key==='ctf-results',landing=!active&&!about;
+ const current=active?(active.source==='Blog'?'blog':'writeups'):about?'about':key;
  for(const a of all('nav a')){
   a.classList.toggle('active',a.hash==='#'+current);
   if(a.classList.contains('active'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
  }
- $('#landing').hidden=!landing;reader.hidden=landing;reader.replaceChildren();menu(false);
+ $('#landing').hidden=!landing;
+ $('#profile').hidden=!about;
+ reader.hidden=!active;reader.replaceChildren();menu(false);
  document.title=(active?.title||(about?'About':'Amr Khaled'))+' · ByteSlayer';
  if(active){
   const p=active,next=posts[(posts.indexOf(p)+1)%posts.length];
@@ -113,60 +116,15 @@ function route(){
   if(p.slug==='webstrike')article.querySelector('a[href*="cyberdefenders.org"]').textContent='Open the CyberDefenders lab ↗';
   buildOutline(article);
   article.insertAdjacentHTML('beforeend',`<a class="next" href="#${next.slug}">Read next · ${next.title} <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>`);
- }else if(about){
- reader.innerHTML=`<div class="bio">
- <div class="profile-banner">
-   <div class="profile-title">${$('.brand .portrait').outerHTML}
-   <div><span>About me</span><h1>Amr Khaled</h1></div></div>
- </div>
- <div class="story">
-   <div class="bio-copy">
-    <p>I’m <strong>ByteSlayer</strong>, a CTF player from Alexandria, Egypt. My favorite part of a challenge is the moment two clues finally line up.</p>
-    <p>I like reconstructing incidents from the traces they leave behind. A timestamp in a Windows log might point me to a connection in a packet capture. Then I want to know what happened in between.</p>
-    <p>I reached the CyShield finals with <strong>Blue0ps</strong> in 2025 and <strong>Red0ps</strong> in 2026. I’ve also represented Alexandria University in international CTFs. In my writeups, I share what I tried, what I missed, and how I got to the answer. If you took a different route, I’d love to compare notes.</p>
-    <a class="browse" href="#writeups">Read my writeups <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
-   </div>
-   <div class="connect">
-    <h2>Find me online</h2>${$('.social').outerHTML}
-    <h2>Areas of interest</h2>
-    <ul class="interests">
-     <li>Digital forensics &amp; incident response</li>
-     <li>Network forensics</li>
-     <li>Threat hunting</li>
-     <li>Malware analysis</li>
-     <li>Open-source intelligence (OSINT)</li>
-    </ul>
-   </div>
-   <section class="competitions">
-    <h2>CTF results</h2>
-    <dl>
-     <div><dt>CyShield CTF 2026 Finals <span>Red0ps</span></dt><dd>4th</dd></div>
-     <div><dt>CyShield CTF 2025 Finals <span>Blue0ps</span></dt><dd>9th</dd></div>
-     <div><dt>ICMTC 2025</dt><dd>5th overall <span>2nd in Blue Team</span></dd></div>
-     <div><dt>HTB University CTF 2025 <span>Alexandria University · 34/34&nbsp;solved</span></dt><dd>54th worldwide <span>2nd in Egypt</span></dd></div>
-     <div><dt>Holmes CTF 2025 <a href="#watchmans-residue">The Watchman’s Residue <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></dt><dd>88th <span>of 7,085 teams</span></dd></div>
-     <div><dt>IEEE Victoris 4.0 <span>Blue0ps · <a href="#victoris-osint">OSINT writeup <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></span></dt><dd>5th</dd></div>
-     <div><dt>CAT Reloaded CTF <span>Blue0ps</span></dt><dd>3rd <span>among university teams</span></dd></div>
-     <div><dt>Null404 CTF</dt><dd>5th</dd></div>
-    </dl>
-   </section>
-   <div class="milestones">
-    <h2>CyberDefenders</h2>
-    <p>My highest rankings</p>
-    <dl><div><dt>Egypt</dt><dd>#1</dd></div><div><dt>Worldwide</dt><dd>#4</dd></div></dl>
-    <h2>Certification</h2>
-    <a class="credential" href="https://www.credly.com/badges/b02221c3-7e7b-4daf-9084-4c258e26c595/public_url" target="_blank" rel="noreferrer">
-     <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76"/><path d="m16 9-5.5 5.5L8 12"/></svg>
-     <span>Certified CyberDefender Level 1 (CCDL1)<small>Verify on Credly <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></small></span>
-    </a>
-   </div>
- </div>
- </div>`;
- const banner=new Image();banner.src='assets/eclipse.webp';banner.alt='';$('.profile-banner').prepend(banner);
- for (const a of all('.connect a')) a.insertAdjacentHTML('beforeend','<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>');
  }
  document.body.classList.toggle('reading-mode',!!active);
- if(landing&&['blog','writeups'].includes(key))document.getElementById(key)?.scrollIntoView();else scrollTo(0,0);progress()
+ if(key==='ctf-results'){
+  const results=$('#ctf-results');
+  results.focus({preventScroll:true});
+  results.scrollIntoView();
+ }else if(landing&&['blog','writeups'].includes(key))document.getElementById(key)?.scrollIntoView();
+ else scrollTo(0,0);
+ progress();
 }
 function progress(){$('#progress').style.width=(active?100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight):0)+'%';trackSection()}
 addEventListener('scroll',progress,{passive:true});addEventListener('hashchange',route);
