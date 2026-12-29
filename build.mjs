@@ -1,0 +1,47 @@
+import fs from 'node:fs';
+import {marked} from 'marked';
+import * as icons from 'lucide';
+const read=f=>fs.readFileSync(f,'utf8');
+const write=(f,body)=>fs.writeFileSync('docs/'+f,body);
+const meta=JSON.parse(read('posts.json'));
+const templates=[];
+const posts=meta.map(({slug,cover,...props})=>{
+ const raw=read('posts/'+slug+'.md');
+ const url=raw.match(/https:\/\/medium.com\/[^)]+/)?.[0]||'';
+ const text=raw.split('\n').slice(4).join('\n');
+ const body=marked.parse(text,{gfm:true})
+  .replace(/<img src="(images\/[-.\w]+)"/g,(_,file)=>{
+    const bytes=fs.readFileSync('docs/'+file);
+    const dims=bytes.readUInt32BE(0)===0x89504e47
+     ? 'width="'+bytes.readUInt32BE(16)+'" height="'+bytes.readUInt32BE(20)+'" ' : '';
+    return '<img loading="lazy" '+dims+'src="'+file+'"';
+  }).replaceAll('<a href=', '<a target="_blank" rel="noreferrer" href=');
+ const asset='assets/'+(cover||slug)+'.webp';
+ fs.accessSync('docs/'+asset);
+ templates.push('<template id="post-'+slug+'">'+body+'</template><template id="img-'+slug+'"><img alt="" src="'+asset+'"></template>');
+ const minutes=Math.max(1,Math.ceil(text.replace(/`{3}[\s\S]*?`{3}/g,'').split(/\s+/).length/205));
+ return {slug,...props,url,minutes};
+});
+const svg=name=>'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[name].map(([n,attrs])=>'<'+n+' '+Object.entries(attrs).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')+'</svg>';
+const fonts={
+ BODY:['@fontsource-variable/manrope','manrope-latin-wght-normal'],
+ MONO:['@fontsource/ibm-plex-mono','ibm-plex-mono-latin-500-normal'],
+ SPACE:['@fontsource-variable/space-grotesk','space-grotesk-latin-wght-normal'],
+ FIG:['@fontsource-variable/figtree','figtree-latin-wght-normal']
+};
+let css=read('src/design.css');
+for(const [id,[pkg,file]] of Object.entries(fonts)){
+ const path='assets/'+file+'.woff2';
+ fs.copyFileSync('node_modules/'+pkg+'/files/'+file+'.woff2','docs/'+path);
+ css=css.replace('FONT_'+id,path);
+}
+write('credits.txt',['lucide',...Object.values(fonts).map(([pkg])=>pkg)].map(p=>p+'\n'+read('node_modules/'+p+'/LICENSE')).join('\n'));
+const script=['site','portrait','maples'].map(n=>read('src/'+n+'.js')).join('\n');
+const html=read('src/layout.html')
+ .replace('<title>','<meta name="description" content="Digital forensics, blue team investigations and CTF writeups by Amr Khaled, also known as ByteSlayer."><title>')
+ .replace('<style>STYLE_HERE</style>','<link rel="stylesheet" href="design.css">')
+ .replace(/<script>const posts=[\s\S]*?<\/script>/,'<script src="site.js"></script>')
+ .replaceAll('LOGO_IMG','assets/luffy.jpg').replace('ART_IMG','assets/ronin.webp')
+ .replace(/ICON_([a-zA-Z]+)/g,(_,name)=>svg(name)).replace('TEMPLATES_HERE',()=>templates.join('\n'));
+write('site.js','const posts='+JSON.stringify(posts)+';\n'+script.replace(/ICON_([a-zA-Z]+)/g,(_,name)=>svg(name)));
+write('index.html',html);write('design.css',css);write('.nojekyll','');

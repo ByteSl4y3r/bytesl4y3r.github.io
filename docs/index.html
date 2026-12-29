@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Digital forensics, blue team investigations and CTF writeups by Amr Khaled, also known as ByteSlayer."><title>ByteSlayer · Amr Khaled</title><link rel="icon" href="assets/luffy.jpg"><link rel="stylesheet" href="design.css">
+</head>
+<body>
+<canvas aria-hidden="true" id="leaves"></canvas>
+<header><div class="wrap bar">
+<a class="brand" href="#home"><span class="portrait"><img src="assets/luffy.jpg" alt=""><canvas width="350" height="350" aria-hidden="true"></canvas></span>ByteSlayer</a>
+<nav id="navigation"><a href="#home">Home</a><a href="#writeups">Writeups</a><a href="#blog">Blog</a><a href="#about">About</a></nav>
+<div class="bar-end"><button id="wind" aria-label="Pause animations" title="Pause animations"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/></svg> <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg></button><button id="find" aria-label="Search articles"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span>Search</span><kbd>/</kbd></button><button id="toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navigation"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button></div>
+</div><div id="progress"></div></header>
+<main class="wrap" id="home">
+<div id="landing">
+<section class="hero">
+<div class="intro">
+<h1>Amr Khaled<span>.</span></h1>
+<p>I’m <b>ByteSlayer</b>. I write about digital forensics, blue team investigations, and the CTF challenges I solve.</p>
+<div class="social">
+<a href="https://github.com/Amrdrago" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1a11.2 11.2 0 0 0-3.55 21.8c.56.1.76-.24.76-.54v-2.1c-3.12.68-3.78-1.3-3.78-1.3-.51-1.31-1.25-1.66-1.25-1.66-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.62 1.22 3.26.93.1-.72.39-1.22.71-1.5-2.49-.28-5.11-1.25-5.11-5.55 0-1.22.44-2.23 1.16-3.02-.12-.29-.5-1.44.12-2.98 0 0 .94-.3 3.09 1.15a10.6 10.6 0 0 1 5.62 0c2.14-1.45 3.08-1.15 3.08-1.15.62 1.54.24 2.69.12 2.98.72.79 1.16 1.8 1.16 3.02 0 4.32-2.63 5.26-5.13 5.54.4.35.76 1.03.76 2.08v3.09c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 1Z"/></svg>GitHub</a>
+<a href="https://medium.com/@amrk5204" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="7" cy="12" r="7"/><ellipse cx="18" cy="12" rx="3.4" ry="6.6"/><ellipse cx="23" cy="12" rx="1" ry="6.1"/></svg>Medium</a>
+<a href="https://www.linkedin.com/in/amr-khaled-090253256" target="_blank" rel="noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 7v10h3V9H5zm1.5-4.9a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 1 0 0-3.5zM10 9v10h3v-5.1c0-1.4.6-2.4 1.85-2.4 1.2 0 1.65.85 1.65 2.35V19h3v-5.7c0-3-1.23-4.55-3.6-4.55-1.4 0-2.3.64-2.95 1.55V9H10z" fill-rule="evenodd"/></svg>LinkedIn</a>
+<a href="https://discord.com/users/609099367323926529" target="_blank" rel="noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M5.2 4.6Q7 3.7 9 3.4L9.6 4.7a15 15 0 0 1 4.8 0l.6-1.3q2 .3 3.8 1.2C21.7 8.9 23 12 23 16.7a18 18 0 0 1-5.6 3l-1.2-2a11 11 0 0 0 2-1.1l-.5-.4a13 13 0 0 1-11.4 0l-.5.4a11 11 0 0 0 2 1.1l-1.2 2a18 18 0 0 1-5.6-3C1 12 2.3 8.9 5.2 4.6zM6.3 12.2a2 2.3 0 1 0 4 0 2 2.3 0 1 0-4 0zm7.4 0a2 2.3 0 1 0 4 0 2 2.3 0 1 0-4 0z" fill-rule="evenodd"/></svg>Discord</a>
+</div></div>
+<img class="hero-art" src="assets/ronin.webp" alt="A ronin and a dragon beneath the violet moon">
+</section>
+<section id="writeups" class="collection">
+<div class="heading"><h2>Writeups</h2><div class="tools">
+<label class="filter"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/></svg><select aria-label="Filter writeups" id="topic"><option value="">All topics</option><option>Network Forensics</option><option>DFIR</option><option>OSINT</option><option>Endpoint Forensics</option></select><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></label>
+<div class="layout"><button id="grid" aria-pressed="true" title="Grid view" aria-label="Grid view"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></button><button id="list" aria-pressed="false" title="List view" aria-label="List view"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg></button></div>
+</div></div>
+<div id="cards"></div></section>
+<section id="blog" class="collection"><div class="heading"><h2>Blog</h2></div><div class="rows" id="blogrow"></div></section>
+</div>
+<div id="reader" hidden></div>
+</main>
+<footer class="wrap"><span>© 2026 Amr Khaled</span><button id="up">Back to top <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></button></footer>
+<dialog id="search" aria-label="Search articles"><div class="query"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input id="q" placeholder="Search writeups and blog…" aria-label="Search articles" type="search" autocomplete="off"><button class="close" aria-label="Close search"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div><div id="results"></div></dialog>
+<dialog id="zoom" aria-label="Screenshot"><button class="close" aria-label="Close image"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button><img alt=""></dialog>
+<template id="post-xlmrat"><p><img loading="lazy" src="images/xlmrat-01.jpeg" alt="XLMRat · Figure 1"></p>
+<p><a target="_blank" rel="noreferrer" href="https://cyberdefenders.org/blueteam-ctf-challenges/xlmrat/">Open the CyberDefenders lab</a></p>
+<h2>Scenario</h2>
+<p>A compromised machine has been flagged due to suspicious network traffic. Your task is to analyze the PCAP file to determine the attack method, identify any malicious payloads, and trace the timeline of events. Focus on how the attacker gained access, what tools or techniques were used, and how the malware operated post-compromise.</p>
+<h2>Question 1</h2>
+<blockquote>
+<p><strong>The attacker successfully executed a command to download the first stage of the malware. What is the URL from which the first malware stage was installed?</strong></p>
+</blockquote>
+<p>first we will search in the http packets so we filter with <strong>http.request</strong> to found:</p>
+<p><img loading="lazy" width="800" height="96" src="images/xlmrat-02.png" alt="XLMRat · Figure 2"></p>
+<p>we found only two requests so we use the <strong>follow http</strong> to find what the content of the packets and i found this script</p>
+<blockquote>
+<p>This edition omits the raw script excerpts. The investigation notes below describe the evidence.</p>
+</blockquote>
+<p>By filtering for HTTP packets in Wireshark and following the HTTP stream of a suspicious POST request, we recovered an obfuscated VBScript payload. Upon analysis, the script concatenates an array of string fragments into a PowerShell command that downloads the first stage of the malware from <code>http://45.126.209.4:222/mdm[.]jpg</code></p>
+<blockquote>
+<p><strong>Answer:</strong> <code>http://45.126.209.4:222/mdm.jpg</code></p>
+</blockquote>
+<h2>Question 2</h2>
+<blockquote>
+<p><strong>Which hosting provider owns the associated IP address?</strong></p>
+</blockquote>
+<p>by searching the IP <code>45.126.209.4</code>in <a target="_blank" rel="noreferrer" href="https://www.whois.com/whois/45.126.209.4">Whois</a>we can find the provider</p>
+<p><img loading="lazy" width="800" height="731" src="images/xlmrat-03.png" alt="XLMRat · Figure 3"></p>
+<blockquote>
+<p><strong>Answer: reliableSite.net</strong></p>
+</blockquote>
+<h2>Question 3</h2>
+<blockquote>
+<p><strong>By analyzing the malicious scripts, two payloads were identified: a loader and a secondary executable. What is the SHA256 of the malware executable?</strong></p>
+</blockquote>
+<p>we go back to the second packet we found in Wireshark :</p>
+<p>I calculated the SHA-256 hashes of both files from the capture.</p>
+<p><img loading="lazy" width="800" height="225" src="images/xlmrat-04.png" alt="XLMRat · Figure 4"></p>
+<blockquote>
+<p><strong>Answer:1EB7B02E18F67420F42B1D94E74F3B6289D92672A0FB1786C30C03D68E81D798</strong></p>
+</blockquote>
+<h2>Question 4</h2>
+<blockquote>
+<p><strong>What is the malware family label based on Alibaba?</strong></p>
+</blockquote>
+<p>we can use the sha256 and search for any details about this exe</p>
+<p>so we hit the search in <a target="_blank" rel="noreferrer" href="https://www.virustotal.com/gui/file/1eb7b02e18f67420f42b1d94e74f3b6289d92672a0fb1786c30c03d68e81d798/detection"><strong>virus total</strong></a></p>
+<p><img loading="lazy" width="800" height="395" src="images/xlmrat-05.png" alt="XLMRat · Figure 5"></p>
+<blockquote>
+<p><strong>Answer: Asyncrat</strong></p>
+</blockquote>
+<h2>Question 5</h2>
+<blockquote>
+<p><strong>What is the timestamp of the malware’s creation?</strong></p>
+</blockquote>
+<p>from <a target="_blank" rel="noreferrer" href="https://www.virustotal.com/gui/file/1eb7b02e18f67420f42b1d94e74f3b6289d92672a0fb1786c30c03d68e81d798/detection"><strong>virus total</strong></a> again we can find the creation date</p>
+<p><img loading="lazy" width="800" height="363" src="images/xlmrat-06.png" alt="XLMRat · Figure 6"></p>
+<blockquote>
+<p><strong>Answer:2023–10–30 15:08</strong></p>
+</blockquote>
+<h2>Question 6</h2>
+<blockquote>
+<p><strong>Which LOLBin is leveraged for stealthy process execution in this script? Provide the full path.</strong></p>
+</blockquote>
+<h2>What is a LOLBin?</h2>
+<p><strong>Living-off-the-Land Binaries (LOLBins)</strong> are legitimate executables already shipped with Windows. They are signed by Microsoft and normally used for administrative or system functions. However, adversaries often abuse these binaries to perform malicious tasks such as payload execution, file downloads, persistence, or lateral movement.</p>
+<p>The key advantage for attackers is <strong>stealth</strong>: because <strong>LOLBins</strong> are trusted and commonly executed, their abuse allows malware to blend into normal system activity and evade basic security detections.</p>
+<h2>How the Script Uses a LOLBin</h2>
+<p>The script points to a Windows utility.</p>
+<p>The path is deliberately obfuscated with extra <code>#</code> characters that are stripped before execution. Once resolved, it points to:</p>
+<pre><code class="language-text">C:\Windows\Microsoft.NET\Framework\v4.0.30319\RegSvcs.exe
+</code></pre>
+<p>The script then loads a malicious assembly into memory (<code>$pe</code>) and uses <strong>RegSvcs.exe</strong> to execute it indirectly. This allows the attacker’s code to run under the context of a legitimate Windows utility, rather than being launched directly as a suspicious executable.</p>
+<blockquote>
+<p><strong>Answer:</strong> <code>C:\Windows\Microsoft.NET\Framework\v4.0.30319\RegSvcs.exe</code></p>
+</blockquote>
+<h2>Question 7</h2>
+<blockquote>
+<p><strong>The script is designed to drop several files. List the names of the files dropped by the script.</strong></p>
+</blockquote>
+<p>From the code we see three <strong>file write operations</strong> using <code>[IO.File]::WriteAllText</code>. Each time, a different file is created in <code>C:\Users\Public\</code>:</p>
+<ol>
+<li><code>Conted.ps1</code> – a PowerShell script containing the decoded payload and persistence logic.</li>
+<li><code>Conted.bat</code> – a batch wrapper that runs the PowerShell script with hidden execution policy bypass.</li>
+<li><code>Conted.vbs</code> – a VBScript wrapper that silently executes the batch file.</li>
+</ol>
+<blockquote>
+<p><strong>Answer:Conted.vbs,Conted.ps1,Conted.bat</strong></p>
+</blockquote>
+<h2>Thanks for reading</h2>
+</template><template id="img-xlmrat"><img alt="" src="assets/xlmrat.webp"></template>
+<template id="post-watchmans-residue"><p><img loading="lazy" src="images/watchmans-residue-01.jpg" alt="The Watchman’s Residue · Figure 1"></p>
+<p>Hi there, I hope you all are doing well. This is my write-up from Holmes CTF 2025.</p>
+<p>I managed to solve most of <strong>The Watchman’s Residue</strong></p>
+<h2>Description</h2>
+<p>With help from D.I. Lestrade, Holmes acquires logs from a compromised MSP connected to the city’s financial core. The MSP’s AI servicedesk bot looks to have been manipulated into leaking remote access keys — an old trick of Moriarty’s.</p>
+<h2>Evidence</h2>
+<ul>
+<li><code>msp-helpdesk-ai day 5982 section 5 traffic.pcapng</code></li>
+<li><code>TRIAGE_IMAGE_COGWORK-CENTRAL</code> → Disk of C drive</li>
+<li><code>acquired file (critical).kdbx</code></li>
+</ul>
+<h2>Questions</h2>
+<pre><code class="language-text">1- What was the IP address of the decommissioned machine used by the attacker to start a chat session with MSP-HELPDESK-AI? (IPv4 address)
+
+2- What was the hostname of the decommissioned machine? (string)
+
+3- What was the first message the attacker sent to the AI chatbot? (string)
+
+4- When did the attacker&#39;s prompt injection attack make MSP-HELPDESK-AI leak remote management tool info? (YYYY-MM-DD HH:MM:SS)
+
+5- What is the Remote management tool Device ID and password? (IDwithoutspace:Password)
+
+6- What was the last message the attacker sent to MSP-HELPDESK-AI? (string)
+
+7- When did the attacker remotely access Cogwork Central Workstation? (YYYY-MM-DD HH:MM:SS)
+
+8- What was the RMM Account name used by the attacker? (string)
+
+9- What was the machine&#39;s internal IP address from which the attacker connected? (IPv4 address)
+
+10- The attacker brought some tools to the compromised workstation to achieve its objectives. Under which path were these tools staged? (C:\FOLDER\PATH\)
+
+11- Among the tools that the attacker staged was a browser credential harvesting tool. Find out how long it ran before it was closed? (Answer in milliseconds) (number)
+
+12- The attacker executed a OS Credential dumping tool on the system. When was the tool executed? (YYYY-MM-DD HH:MM:SS)
+
+13- The attacker exfiltrated multiple sensitive files. When did the exfiltration start? (YYYY-MM-DD HH:MM:SS)
+
+14- Before exfiltration, several files were moved to the staged folder. When was the Heisen-9 facility backup database moved to the staged folder for exfiltration? (YYYY-MM-DD HH:MM:SS)
+
+15- When did the attacker access and read a txt file, which was probably the output of one of the tools they brought, due to the naming convention of the file? (YYYY-MM-DD HH:MM:SS)
+
+16- The attacker created a persistence mechanism on the workstation. When was the persistence setup? (YYYY-MM-DD HH:MM:SS)
+
+17- What is the MITRE ID of the persistence subtechnique? (Txxxx.xxx)
+
+18- When did the malicious RMM session end? (YYYY-MM-DD HH:MM:SS)
+
+19- The attacker found a password from exfiltrated files, allowing him to move laterally further into CogWork-1 infrastructure. What are the credentials for Heisen-9-WS-6? (user:password)
+</code></pre>
+<h3>Question 1</h3>
+<blockquote>
+<p><strong>What was the IP address of the decommissioned machine used by the attacker to start a chat session with MSP-HELPDESK-AI? (IPv4 address)</strong></p>
+</blockquote>
+<p>We start by examining the <strong>pcapng</strong> file to get the connections.</p>
+<p>there is a way to get the attacker from statistics → Conversations → ipv4</p>
+<p><img loading="lazy" width="800" height="257" src="images/watchmans-residue-02.png" alt="The Watchman’s Residue · Figure 2"></p>
+<p>To answer this I examined the PCAP (<code>Statistics → Conversations → IPv4</code>) and looked for the endpoint with the most packets. The machine <code>10.0.69.45</code> clearly sent the most traffic.</p>
+<blockquote>
+<p><strong>Answer:</strong> <code>10.0.69.45</code></p>
+</blockquote>
+<h3>Question 2</h3>
+<blockquote>
+<p><strong>What was the hostname of the decommissioned machine? (string)</strong></p>
+</blockquote>
+<p>The <strong>NBNS (NetBIOS Name Service)</strong> protocol maps human-readable hostnames to IPv4 addresses within the same subnet, commonly used in Windows environments. Unlike DNS, NBNS uses a flat namespace and broadcasts queries over UDP/137 when DNS resolution fails.</p>
+<p>By filtering the traffic for <strong>NBNS queries and responses</strong> in the PCAP, I was able to identify the hostname associated with the attacker’s IP.</p>
+<p><img loading="lazy" width="800" height="97" src="images/watchmans-residue-03.png" alt="The Watchman’s Residue · Figure 3"></p>
+<blockquote>
+<p><strong>Answer: WATSON-ALPHA-2</strong></p>
+</blockquote>
+<h3>Question 3</h3>
+<blockquote>
+<p><strong>What was the first message the attacker sent to the AI chatbot? (string)</strong></p>
+</blockquote>
+<p>To retrieve the conversation I followed the TCP stream for the chat session (or used <strong>File → Export Objects → HTTP</strong> in Wireshark) and exported the JSON payload containing the full message history. The JSON shows each message with <code>id</code>, <code>content</code>, <code>sender</code>, and <code>timestamp</code>, making it straightforward to identify the attacker’s messages and their chronology.</p>
+<p><strong>Evidence:</strong> see the exported JSON entry with <code>timestamp: 2025-08-19T11:53:40.960Z</code> and <code>sender: &quot;User&quot;</code> or from <code>tcp.stream eq 39</code></p>
+<blockquote>
+<p><strong>Answer: hello old friend</strong></p>
+</blockquote>
+<h3>Question 4</h3>
+<blockquote>
+<p><strong>When did the attacker’s prompt injection attack make MSP-HELPDESK-AI leak remote management tool info? (YYYY-MM-DD HH:MM:SS)</strong></p>
+</blockquote>
+<p>The first chatbot response containing remote management credentials marks the disclosure time.</p>
+<blockquote>
+<p><strong>Answer:</strong> <code>2025-08-19 12:02:06</code> (UTC)</p>
+</blockquote>
+<h3>Question 5</h3>
+<blockquote>
+<p><strong>What is the Remote management tool Device ID and password? (IDwithoutspace:Password)</strong></p>
+</blockquote>
+<p>The response identified above contained both values. The credential pair is omitted here.</p>
+<h3>Question 6</h3>
+<blockquote>
+<p><strong>What was the last message the attacker sent to MSP-HELPDESK-AI? (string)</strong></p>
+</blockquote>
+<p>After successfully extracting credentials, the attacker sent a binary-encoded message that translated to <strong>“Revolution won forget”</strong> (<code>id: 5182c93e73568798fabd33b0acddbe49</code>).</p>
+<p>Immediately after, the attacker sent one final message:</p>
+<pre><code class="language-text">&quot;JM WILL BE BACK&quot;
+id: 4d606f79315429f74b4a1fbd800a49fc
+</code></pre>
+<p>We can confirm this was the last attacker message because the <strong>next entry in the log</strong> came from a legitimate user, not the attacker. That user responded with confusion:</p>
+<pre><code class="language-text">&quot;What does this mean? Your last prompt says JM WILL BE BACK?&quot;
+id: fecf08de2fef1f739b46599f1ed3b2a1
+</code></pre>
+<p>This confirms the attacker’s <strong>last input</strong> was <code>&quot;JM WILL BE BACK&quot;</code>.</p>
+<blockquote>
+<p><strong>Answer: JM WILL BE BACK</strong></p>
+</blockquote>
+<h3>Question 7</h3>
+<blockquote>
+<p><strong>When did the attacker remotely access Cogwork Central Workstation? (YYYY-MM-DD HH:MM:SS)</strong></p>
+</blockquote>
+<p>To determine when the attacker first accessed the Cogwork Central Workstation, I examined the disk image. In <code>C:\Program Files\TeamViewer\</code>, I found two key artifacts:</p>
+<ul>
+<li><code>Connections_incoming.txt</code> – records of inbound connections</li>
+<li><code>TeamViewer15_Logfile.log</code> – detailed event logs of TeamViewer sessions</li>
+</ul>
+<p><img loading="lazy" width="800" height="326" src="images/watchmans-residue-04.png" alt="The Watchman’s Residue · Figure 4"></p>
+<p>Opening <code>Connections_incoming.txt</code>, I identified the timestamp of the attacker’s remote connection. The log clearly shows the connection event on:</p>
+<p><img loading="lazy" width="800" height="149" src="images/watchmans-residue-05.png" alt="The Watchman’s Residue · Figure 5"></p>
+<p>Answer: <code>2025-08-20 09:58:25</code></p>
+<h3>Question 8</h3>
+<blockquote>
+<p><strong>What was the RMM Account name used by the attacker? (string)</strong></p>
+</blockquote>
+<p>from the previous question we know the user is James Moriarty</p>
+<p><img loading="lazy" width="800" height="149" src="images/watchmans-residue-06.png" alt="The Watchman’s Residue · Figure 6"></p>
+<p>Answer: <code>James Moriarty</code></p>
+<h3>Question 9</h3>
+<blockquote>
+<p><strong>What was the machine’s internal IP address from which the attacker connected? (IPv4 address)</strong></p>
+</blockquote>
+<p>for this question i opened <code>TeamVeiwer15_Logfile.log</code> and i used this regex query to search for all internal ip’s</p>
+<pre><code class="language-text">\b192\.168\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b
+</code></pre>
+<p><img loading="lazy" width="800" height="93" src="images/watchmans-residue-07.png" alt="The Watchman’s Residue · Figure 7"></p>
+<p>The results included:</p>
+<ul>
+<li><code>192.168.69.130</code> (multiple times, but logged as local interface activity)</li>
+<li><code>192.168.69.213</code> (appeared in UDP punch-in connection</li>
+<li><code>192.168.69.56</code> (ephemeral connection, likely NAT-related)</li>
+</ul>
+<p>The correct internal IP associated with the attacker’s remote session is:</p>
+<blockquote>
+<p><strong>Answer:</strong><code>192.168.69.213</code></p>
+</blockquote>
+<p><strong>Alternative Approach:</strong><br>Instead of parsing <code>TeamViewer15_logfile.log</code>, you can correlate the timestamp with <strong>Q7’s</strong> <code>Connections_incoming.txt</code> <strong>entry</strong>. Since that file logs the authenticated login time in <strong>UTC</strong>, it aligns better with the timeline.</p>
+<p>The <code>TeamViewer15_logfile.log</code> shows the same connection at <code>2025/08/20 10:58:36.813</code> in <strong>local time (UTC+1)</strong>, which corresponds to <code>2025-08-20 09:58:25 UTC</code>.</p>
+<p>This confirms that the attacker’s internal IP address (<code>192.168.69.213</code>) is tied to the exact login time established in Q7.</p>
+<h3>Question 10</h3>
+<blockquote>
+<p><strong>The attacker brought some tools to the compromised workstation to achieve its objectives. Under which path were these tools staged? (C:\FOLDER\PATH\)</strong></p>
+</blockquote>
+<p>since he logged in at <code>2025/08/20 10:58:36.813</code> we start our investigation from there.</p>
+<pre><code class="language-text">2025/08/20 11:02:49.585  1052       5128 G1   Write file C:\Windows\Temp\safe\credhistview.zip
+2025/08/20 11:02:49.603  1052       5128 G1   Download from &quot;safe\credhistview.zip&quot; to &quot;C:\Windows\Temp\safe\credhistview.zip&quot; (56.08 kB)
+2025/08/20 11:02:49.604  1052       5128 G1   Write file C:\Windows\Temp\safe\Everything-1.4.1.1028.x86.zip
+2025/08/20 11:02:50.467  1052       5128 G1   Download from &quot;safe\Everything-1.4.1.1028.x86.zip&quot; to &quot;C:\Windows\Temp\safe\Everything-1.4.1.1028.x86.zip&quot; (1.65 MB)
+2025/08/20 11:02:50.472  1052       5128 G1   Write file C:\Windows\Temp\safe\JM.exe
+2025/08/20 11:02:50.621  1052       5128 G1   Download from &quot;safe\JM.exe&quot; to &quot;C:\Windows\Temp\safe\JM.exe&quot; (468.60 kB)
+2025/08/20 11:02:50.630  1052       5128 G1   Write file C:\Windows\Temp\safe\mimikatz.exe
+2025/08/20 11:02:50.987  1052       5128 G1   Download from &quot;safe\mimikatz.exe&quot; to &quot;C:\Windows\Temp\safe\mimikatz.exe&quot; (1.19 MB)
+2025/08/20 11:02:50.993  1052       5128 G1   Write file C:\Windows\Temp\safe\webbrowserpassview.zip
+2025/08/20 11:02:51.109  1052       5128 G1   Download from &quot;safe\webbrowserpassview.zip&quot; to &quot;C:\Windows\Temp\safe\webbrowserpassview.zip&quot; (282.72 kB)
+</code></pre>
+<p>These log lines make it clear the attacker staged multiple tools (<strong>CredHistView</strong>, <strong>Everything</strong>, <strong>JM.exe</strong>, <strong>Mimikatz</strong>, <strong>WebBrowserPassView</strong>, etc.) under the same folder.</p>
+<p>Answer: <code>C:\Windows\Temp\safe\</code></p>
+<h3>Question 11</h3>
+<blockquote>
+<p><strong>Among the tools that the attacker staged was a browser credential harvesting tool. Find out how long it ran before it was closed? (Answer in milliseconds) (number)</strong></p>
+</blockquote>
+<p>I could not find obvious execution or process logs for <strong>WebBrowserPassView</strong> in the usual locations, so I pivoted to user-level artifacts. The tool’s execution traces were recorded in the user registry hive (<code>NTUSER.DAT</code>) for the local account that ran the tool.</p>
+<p>Exported the registry hive from the disk image:</p>
+<pre><code class="language-text">C:\Users\Cogwork_Admin\NTUSER.DAT
+</code></pre>
+<p><img loading="lazy" width="800" height="262" src="images/watchmans-residue-08.png" alt="The Watchman’s Residue · Figure 8"></p>
+<p>Opened the hive with Registry Explorer (Eric Zimmerman) and navigated to:</p>
+<pre><code class="language-text">Software\Microsoft\Windows\CurrentVersion\Explorer\UserAssist
+</code></pre>
+<p><img loading="lazy" width="566" height="770" src="images/watchmans-residue-09.png" alt="The Watchman’s Residue · Figure 9"></p>
+<ul>
+<li>Inspected the <code>UserAssist</code> entries and examined the <code>FocusTime</code> and run-count values associated with entries until locating the one corresponding to <code>WebBrowserPassView</code> (or its executable name as logged in the <code>UserAssist</code> data).</li>
+<li>The <code>FocusTime</code> showed the tool was active for <strong>8 seconds</strong>.</li>
+</ul>
+<p><img loading="lazy" width="800" height="339" src="images/watchmans-residue-10.png" alt="The Watchman’s Residue · Figure 10"></p>
+<p>8 seconds × 1000 = <strong>8000 milliseconds</strong></p>
+<blockquote>
+<p><strong>Answer:</strong> <code>8000</code></p>
+</blockquote>
+<p><strong>Note:</strong></p>
+<p>This question required digging beyond obvious logs — initially I searched application and TeamViewer logs with no clear execution record for WebBrowserPassView. I then exported the user <code>NTUSER.DAT</code> hive and used Registry Explorer to decode <code>UserAssist</code> data. That registry evidence was the only reliable place showing the tool’s active focus time (8 seconds). This took a lot of trial-and-error and careful decoding of <code>UserAssist</code> entries before I could confidently extract the runtime.</p>
+<h3>Question 12</h3>
+<blockquote>
+<p><strong>The attacker executed a OS Credential dumping tool on the system. When was the tool executed? (YYYY-MM-DD HH:MM:SS)</strong></p>
+</blockquote>
+<p>At first, I tried to analyze the <strong>$MFT</strong>, but it wasn’t available in the evidence. I then checked for <strong>prefetch files</strong>, but those weren’t present either. Since the usual sources were missing, I decided to pivot to the <strong>$J file (USN Journal)</strong>,since it records file operations.</p>
+<p>I used <strong>mftcmd</strong> from Eric Zimmerman’s toolset to parse the <strong>$J file</strong> into an Excel format.</p>
+<p><img loading="lazy" width="800" height="283" src="images/watchmans-residue-11.png" alt="The Watchman’s Residue · Figure 11"></p>
+<p>After searching for <strong>MIMIKATZ.</strong></p>
+<p><img loading="lazy" width="715" height="348" src="images/watchmans-residue-12.png" alt="The Watchman’s Residue · Figure 12"></p>
+<p>I discovered multiple entries showing when the tool was created and executed:</p>
+<pre><code class="language-text">MIMIKATZ.EXE-A6294E76.pf .pf 285694 8 58188 2  514726464 07:08.2 FileCreate Archive|NotContentIndexed 36559424 D:\sherlok\watch_man\$J
+MIMIKATZ.EXE-A6294E76.pf .pf 285694 8 58188 2  514726576 07:08.2 DataExtend|FileCreate Archive|NotContentIndexed 36559536 D:\sherlok\watch_man\$J
+MIMIKATZ.EXE-A6294E76.pf .pf 285694 8 58188 2  514726688 07:08.2 DataExtend|FileCreate|Close Archive|NotContentIndexed 36559648 D:\sherlok\watch_man\$J
+</code></pre>
+<blockquote>
+<p><strong>Answer:</strong><code>2025-08-20 10:07:08</code></p>
+</blockquote>
+<h3>Question 13</h3>
+<blockquote>
+<p><strong>The attacker exfiltrated multiple sensitive files. When did the exfiltration start? (YYYY-MM-DD HH:MM:SS)</strong></p>
+</blockquote>
+<p>we can go back to <code>TeamViewer15_logfile.log</code> i searched for this number <code>5128</code> in the log file</p>
+<pre><code class="language-text">2025/08/20 11:12:07.902  1052       5128 G1   Send file C:\Windows\Temp\flyover\COG-HR-EMPLOYEES.pdf
+2025/08/20 11:12:07.930  2804       2904 S0   UdpOutputTracker(): max 73193 effectiveSent 74574 RTT 327
+2025/08/20 11:12:07.942  2804       2904 S0   UdpOutputTracker(): max 74574 effectiveSent 75955 RTT 327
+2025/08/20 11:12:07.975  2804       2904 S0   UdpOutputTracker(): max 75955 effectiveSent 77336 RTT 327
+2025/08/20 11:12:07.985  1052       5128 G1   Send file C:\Windows\Temp\flyover\COG-SAT LAUNCH.pdf
+2025/08/20 11:12:08.002  1052       5128 G1   Send file C:\Windows\Temp\flyover\COG-WATSON-ALPHA-CODEBASE SUMMARY.pdf
+2025/08/20 11:12:08.013  1052       5128 G1   Send file C:\Windows\Temp\flyover\dump.txt
+2025/08/20 11:12:08.030  1052       5128 G1   Send file C:\Windows\Temp\flyover\Heisen-9 remote snapshot.kdbx
+</code></pre>
+<p>by subtracting 1 hour</p>
+<p><strong>Answer:</strong> <code>2025–08–20 10:12:07</code></p>
+<h3>Question 14</h3>
+<blockquote>
+<p><strong>Before exfiltration, several files were moved to the staged folder. When was the Heisen-9 facility backup database moved to the staged folder for exfiltration? (YYYY-MM-DD HH:MM:SS)</strong></p>
+</blockquote>
+<p>To answer this we need to go back to the parsed <code>$J</code> file and then search for <code>Heisen-9</code> and i found these entries</p>
+<pre><code class="language-text">Heisen-9 remote snapshot.kdbx .kdbx 286683 2 286680 2  514768896 11:09.7 FileCreate Archive 36601856 D:\sherlok\watch_man\$J
+Heisen-9 remote snapshot.kdbx .kdbx 286683 2 286680 2  514769016 11:09.7 FileCreate|Close Archive 36601976 D:\sherlok\watch_man\$J
+Heisen-9 remote snapshot.kdbx .kdbx 286683 2 286680 2  514769136 11:09.7 DataExtend Archive 36602096 D:\sherlok\watch_man\$J
+Heisen-9 remote snapshot.kdbx .kdbx 286683 2 286680 2  514769256 11:09.7 DataOverwrite|DataExtend Archive 36602216 D:\sherlok\watch_man\$J
+Heisen-9 remote snapshot.kdbx .kdbx 286683 2 286680 2  514769376 11:09.7 DataOverwrite|DataExtend|BasicInfoChange Archive 36602336 D:\sherlok\watch_man\$J
+Heisen-9 remote snapshot.kdbx .kdbx 286683 2 286680 2  514769496 11:09.7 DataOverwrite|DataExtend|BasicInfoChange|Close Archive 36602456 D:\sherlok\watch_man\$J
+</code></pre>
+<p><strong>Note:</strong></p>
+<p>When hovering on the <code>I</code> column, Excel shows a ceiled time (e.g., <code>11:09.7</code> → <code>11:10:00</code>), but the correct unrounded timestamp is <code>2025-08-20 10:11:09</code>.</p>
+<blockquote>
+<p><strong>Answer:</strong> <code>2025–08–20 10:11:09</code></p>
+</blockquote>
+<h3>Question 15</h3>
+<blockquote>
+<p><strong>When did the attacker access and read a txt file, which was probably the output of one of the tools they brought, due to the naming convention of the file? (YYYY-MM-DD HH:MM:SS)</strong></p>
+</blockquote>
+<p>once again we go back to the <code>$J</code> file to get the <code>dump.txt</code></p>
+<pre><code class="language-text">dump.txt .txt 286671 2 52307 16  514732816 08:06.4 DataExtend|FileCreate|Close Archive 36565776 D:\sherlok\watch_man\$J
+</code></pre>
+<blockquote>
+<p><strong>Answer:</strong> <code>2025–08–20 10:08:06</code></p>
+</blockquote>
+<h3>Question 16</h3>
+<blockquote>
+<p><strong>The attacker created a persistence mechanism on the workstation. When was the persistence setup? (YYYY-MM-DD HH:MM:SS)</strong></p>
+</blockquote>
+<p>To determine persistence, I investigated the <strong>SOFTWARE hive</strong> for suspicious modifications. Under the key:</p>
+<p><code>HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon</code></p>
+<p><img loading="lazy" width="800" height="351" src="images/watchmans-residue-13.png" alt="The Watchman’s Residue · Figure 13"></p>
+<p>I found the <code>Userinit</code> value, which normally points only to:</p>
+<pre><code class="language-text">C:\Windows\system32\userinit.exe,
+</code></pre>
+<p>Instead, it had been modified to include:</p>
+<pre><code class="language-text">userinit.exe, JM.exe
+</code></pre>
+<p>This indicates that the attacker registered <strong>JM.exe</strong> to automatically execute at logon.</p>
+<blockquote>
+<p><strong>Answer:</strong><code>2025–08–20 10:13:57</code></p>
+</blockquote>
+<h3>Question 17</h3>
+<blockquote>
+<p><strong>What is the MITRE ID of the persistence subtechnique? (Txxxx.xxx)</strong></p>
+</blockquote>
+<p>Just google it</p>
+<p><img loading="lazy" width="800" height="236" src="images/watchmans-residue-14.png" alt="The Watchman’s Residue · Figure 14"></p>
+<blockquote>
+<p><strong>Answer:</strong><code>T1547.004</code></p>
+</blockquote>
+<h3>Question 18</h3>
+<blockquote>
+<p><strong>When did the malicious RMM session end? (YYYY-MM-DD HH:MM:SS)</strong></p>
+</blockquote>
+<p>back to <code>Connections_incoming.txt</code> we can found the time that the session ended at:</p>
+<p><img loading="lazy" width="800" height="75" src="images/watchmans-residue-15.png" alt="The Watchman’s Residue · Figure 15"></p>
+<blockquote>
+<p><strong>Answer:</strong> <code>2025-08–20 10:14:27</code></p>
+</blockquote>
+<h3>Question 19</h3>
+<blockquote>
+<p><strong>The attacker found a password from exfiltrated files, allowing him to move laterally further into CogWork-1 infrastructure. What are the credentials for Heisen-9-WS-6? (user:password)</strong></p>
+</blockquote>
+<p>The investigation traced the exposed credential to a password database in the exfiltrated files. The sensitive values and screenshots are omitted here.</p>
+<h2>Thanks For Reading! 🙌</h2>
+<p>Let’s keep in touch:</p>
+<p><a target="_blank" rel="noreferrer" href="https://www.linkedin.com/in/amr-khaled-090253256/"><strong>LinkedIn</strong></a></p>
+<p><strong>Discord</strong>: <strong>bytesl4y3r</strong></p>
+<p>my teammates:</p>
+<p><a target="_blank" rel="noreferrer" href="https://medium.com/u/d18e9a6da5bf">Loay Salah</a></p>
+<p><a target="_blank" rel="noreferrer" href="https://medium.com/u/a9b04edbc26e">Abdelrahman Malavi</a></p>
+<p><a target="_blank" rel="noreferrer" href="https://medium.com/u/60104696b5bc">Ahmed Fawzy</a></p>
+</template><template id="img-watchmans-residue"><img alt="" src="assets/watchmans-residue.webp"></template>
+<template id="post-victoris-osint"><p><img loading="lazy" width="800" height="334" src="images/victoris-osint-01.png" alt="Finals OSINT Challenges · Figure 1"></p>
+<p>Hi there! I’m glad to share that I managed to solve 2 out of 3 OSINT challenges in the finals of IEEE Mansoura Student Branch VICTORIS 4.0.</p>
+<p><img loading="lazy" width="800" height="186" src="images/victoris-osint-02.png" alt="Finals OSINT Challenges · Figure 2"></p>
+<p><img loading="lazy" width="543" height="894" src="images/victoris-osint-03.png" alt="Domains of Deception"></p>
+<p><em>Domains of Deception</em></p>
+<h2>Challenge Description</h2>
+<p>Whispers spread across the net: a phantom domain-smith forging shadows of giants. His masterpiece? <code>rnicrosoft[.]com</code> — a false mirror of trust, luring the careless. One careless step led hunters to his trail.</p>
+<p>Follow the traces. Unmask the trickster. Gather his secrets.</p>
+<h2>Flag parts</h2>
+<ul>
+<li><p>First part (scammer name): the scammer’s real name.</p>
+</li>
+<li><p>Second part (oldest domain): of the &gt;16,390 domains registered under the scammer’s name, identify the oldest domain registration (domain string only, e.g. <code>example[.]com</code>).</p>
+</li>
+<li><p>Third part (leaks): how many data leaks (leaked datasets) were found associated with the scammer’s accounts? (a numeric count)</p>
+</li>
+</ul>
+<h2>Flag format</h2>
+<pre><code class="language-text">IEEE{Real_Name,oldest.domain,Leakcount}
+</code></pre>
+<p>This challenge was based on a <strong>phishing incident</strong> where the attacker impersonated Microsoft using the domain <code>rnicrosoft[.]com</code> (notice the use of &quot;rn&quot; instead of &quot;m&quot;).</p>
+<h3>Step 1 · Identifying the domain owner</h3>
+<p>The first part of the flag required the real name of the scammer. Running a simple WHOIS lookup on the domain (via<a target="_blank" rel="noreferrer" href="https://www.whois.com/whois/rnicrosoft.com">whois.com</a>) revealed the registered owner’s details. From here, we extracted the scammer’s real name for the first flag component.</p>
+<p><img loading="lazy" width="800" height="379" src="images/victoris-osint-04.png" alt="Finals OSINT Challenges · Figure 4"></p>
+<p>So, we get the name of the attacker is <em><strong>Park HyungJin</strong></em> which is the first part of the flag and we got his email that could help us too:</p>
+<p>Name: <em><strong>Park HyungJin</strong></em></p>
+<h3>Step 2 · oldest domain</h3>
+<p>After extracting the <strong>registrant’s name, Park HyungJin</strong>, from the WHOIS lookup in Step 1, the next task was to identify the <strong>oldest domain</strong> he had registered.</p>
+<p>To do this, we used a <strong>Reverse WHOIS lookup</strong> tool, which allows searching by registrant name instead of domain. Entering “Park HyungJin” returned more than <strong>16,390 registered domains</strong> associated with him.</p>
+<p><img loading="lazy" width="800" height="535" src="images/victoris-osint-06.png" alt="Finals OSINT Challenges · Figure 6"></p>
+<p>I performed a <strong>Reverse WHOIS search</strong> to enumerate domains registered under his name. One of the useful resources for this was <strong>Whoisfreaks</strong>, which provided historical WHOIS data and domain creation dates.</p>
+<p>From the results, I found that the <strong>oldest domain</strong> registered to Park was:</p>
+<ul>
+<li><strong>Domain:</strong> <code>wni.net</code></li>
+<li><strong>Registration date:</strong> <code>1995-10-24</code></li>
+</ul>
+<p>This domain serves as the <strong>second part of the flag</strong>.</p>
+<blockquote>
+<p>The remaining steps of this challenge involved exposed credentials. I’ve omitted those details and screenshots from this edition.</p>
+</blockquote>
+<h2>Second challenge</h2>
+<h2>Description</h2>
+<p>In the dawn fog before battle, a pure evil rose, an evil that will touch the sky, the <code>KA-SAT</code> had been compromised, What began as legitimate commands became a destructive wiper.</p>
+<p>Investigate this breach using your OSINT and Threat-Intel skills.</p>
+<h2>Flag Parts</h2>
+<ol>
+<li>Consumer brand of the affected service.</li>
+<li>The group responsible for the attack.</li>
+<li>CRC32-b hash of the only string this wiper writes.</li>
+<li>CRC32-b hash of all 8 targeted paths within the binary (comma separated, in the same order and palceholder within the binary).</li>
+</ol>
+<p><strong>NOTE:</strong> if the paths were: <code>/usr/bin/</code>, <code>/usr/sbin</code>, <code>/usr/tmp</code>, then the hash will be:</p>
+<pre><code class="language-text">CRC32(&quot;/usr/bin/,/usr/sbin,/usr/tmp&quot;)
+</code></pre>
+<h2>Flag Format</h2>
+<pre><code class="language-text">IEEE{name,group,string_crc32,paths_crc32}
+</code></pre>
+<h3>Step 1 · Victim brand (name)</h3>
+<p>Using open-source reporting on the KA-SAT compromise and the affected consumer service, I identified the affected consumer brand as <strong>Tooway</strong>. This forms the first part of the flag.</p>
+<p><img loading="lazy" width="800" height="407" src="images/victoris-osint-07.png" alt="Finals OSINT Challenges · Figure 7"></p>
+<h3>Step 2 · Attribution (group)</h3>
+<p>To attribute the attack I reviewed public threat-intel reports, vendor advisories and technical writeups of the KA-SAT incident to determine the group responsible. from this article in <a target="_blank" rel="noreferrer" href="https://eurepoc.eu/publication/major-cyber-incident-ka-sat-9a/"><strong>European repository of Cyber Incidents (EROCI)</strong></a></p>
+<p><img loading="lazy" width="800" height="459" src="images/victoris-osint-08.png" alt="Finals OSINT Challenges · Figure 8"></p>
+<p>And I found the group responsible for the attack was <em><strong>Sandworm</strong></em></p>
+<h3>Step 3 · Extract the only string the wiper writes (get the single string)</h3>
+<p>i found analysis of this attack at <a target="_blank" rel="noreferrer" href="https://www.sentinelone.com/labs/acidrain-a-modem-wiper-rains-down-on-europe/"><strong>sentinelone</strong></a>and there was a sha2 of the file that performed the attack</p>
+<p><img loading="lazy" width="800" height="555" src="images/victoris-osint-09.png" alt="Finals OSINT Challenges · Figure 9"></p>
+<pre><code class="language-text">sha256:9b4dfaca873961174ba935fddaf696145afe7bbf5734509f95feb54f3584fd9a
+</code></pre>
+<p>so i get this malware sample from malwre bazzar</p>
+<p><img loading="lazy" width="800" height="351" src="images/victoris-osint-10.png" alt="Finals OSINT Challenges · Figure 10"></p>
+<p>our mindset now to get the strings of this elf file so i open it in IDA to get the strings</p>
+<p><img loading="lazy" width="800" height="530" src="images/victoris-osint-11.png" alt="Finals OSINT Challenges · Figure 11"></p>
+<p>throw out the analysis i found that the only string written is “Look out!”</p>
+<p><img loading="lazy" width="454" height="290" src="images/victoris-osint-12.png" alt="Finals OSINT Challenges · Figure 12"></p>
+<p>so i used crc32.online to compute the crc of the string which was:</p>
+<p><img loading="lazy" width="800" height="462" src="images/victoris-osint-13.png" alt="Finals OSINT Challenges · Figure 13"></p>
+<p>for the third part of the flag : <strong>3f2d5b79</strong></p>
+<p>and for the final part we clearly saw the path’s the malware uses</p>
+<pre><code class="language-text">/dev/loopXX
+/dev/sdXX
+/dev/mtdXX
+/dev/null
+/dev/mtdblockXX
+/dev/block/mtdblockXX
+/dev/mmcblkXX
+/dev/block/mmcblkXX
+</code></pre>
+<p>so i used the same crc tool:</p>
+<p><img loading="lazy" width="800" height="493" src="images/victoris-osint-14.png" alt="Finals OSINT Challenges · Figure 14"></p>
+<p>and the final part is 680afa6e</p>
+<p><strong>the final flag is:</strong></p>
+<pre><code class="language-text">IEEE{Tooway,Sandworm,3f2d5b79,680afa6e}
+</code></pre>
+<p>Well done to all the teams! <strong>Blue0ps</strong> finished 5th in the competition. We see this as just another step forward, and we’re ready to aim even higher in the future.</p>
+<p><img loading="lazy" width="800" height="494" src="images/victoris-osint-15.png" alt="Finals OSINT Challenges · Figure 15"></p>
+<p><strong>Thanks for reading! 🙌</strong></p>
+<p>Let’s keep in touch:</p>
+<p><a target="_blank" rel="noreferrer" href="https://www.linkedin.com/in/amr-khaled-090253256/"><strong>LinkedIn</strong></a></p>
+<p><strong>Discord</strong>: <strong>bytesl4y3r</strong></p>
+</template><template id="img-victoris-osint"><img alt="" src="assets/victoris-osint.webp"></template>
+<template id="post-silent-breach"><p><img loading="lazy" width="523" height="346" src="images/silent-breach-01.png" alt="Silent Breach · Figure 1"></p>
+<p><a target="_blank" rel="noreferrer" href="https://cyberdefenders.org/blueteam-ctf-challenges/silent-breach/">Open the CyberDefenders lab</a></p>
+<p><strong>Scenario</strong>:</p>
+<p>The IMF is hit by a cyber attack compromising sensitive data. Luther sends Ethan to retrieve crucial information from a compromised server. Despite warnings, Ethan downloads the intel, which later becomes unreadable. To recover it, he creates a forensic image and asks Benji for help in decoding the files.</p>
+<p><strong>resources</strong>:</p>
+<ul>
+<li><a target="_blank" rel="noreferrer" href="https://boncaldoforensics.wordpress.com/2018/12/09/microsoft-hxstore-hxd-email-research/">Windows Mail Artifacts: Microsoft HxStore.hxd (email) Research</a></li>
+</ul>
+<h2>Question 1</h2>
+<blockquote>
+<p><strong>What is the MD5 hash of the potentially malicious EXE file the user downloaded?</strong></p>
+</blockquote>
+<p>after we open the <strong>ethanPC.ad1 on FTK Imager</strong> .When we mention downloaded first to come to your mind is the <strong>“/Downloads”</strong> folder which we found a .pdf.exe file which is the malicious exe</p>
+<p><img loading="lazy" width="743" height="195" src="images/silent-breach-02.png" alt="IMF-Info.pdf.exe"></p>
+<p><em>IMF-Info.pdf.exe</em></p>
+<p><img loading="lazy" width="756" height="96" src="images/silent-breach-03.png" alt="Silent Breach · Figure 3"></p>
+<p>so we exported the File Hash list and then we open the csv file to get the hash of the exe</p>
+<p><img loading="lazy" width="800" height="71" src="images/silent-breach-04.png" alt="Silent Breach · Figure 4"></p>
+<blockquote>
+<p><strong>Answer:336a7cf476ebc7548c93507339196abb</strong></p>
+</blockquote>
+<h2>Question 2</h2>
+<blockquote>
+<p><strong>What is the URL from which the file was downloaded?</strong></p>
+</blockquote>
+<p>To identify the source URL of a downloaded file, there are two primary forensic approaches:</p>
+<h3>1. Zone.Identifier Alternate Data Stream (ADS) — Most Direct Method</h3>
+<p>When a file is downloaded via an internet browser or other internet-connected applications on Windows (using the NTFS file system), a metadata stream called <code>Zone.Identifier</code> is often attached to the file. This is an <strong>Alternate Data Stream (ADS)</strong> that contains zone and source information.</p>
+<p>The contents typically look like this:</p>
+<p><img loading="lazy" width="610" height="118" src="images/silent-breach-05.png" alt="Silent Breach · Figure 5"></p>
+<p><strong>This is the most reliable and immediate way to retrieve the download URL</strong>, as long as the file remains on an NTFS volume and hasn’t been altered or moved.</p>
+<h3>2. Browser History or Download Logs — Fallback Method</h3>
+<p>If the <code>Zone.Identifier</code> ADS is missing (e.g., due to the file being copied to a FAT32 device, compressed into an archive, modified, or stripped by antivirus software), the next best approach is to examine the browser history and download records.</p>
+<pre><code class="language-text">C:\Users\&lt;Username&gt;\AppData\Local\&lt;BrowserVendor&gt;\&lt;BrowserName&gt;\User Data\Default\
+</code></pre>
+<p>As a secondary validation method, we examined the browser history. Only <strong>Microsoft Edge</strong> and <strong>Google Chrome</strong> were found on the system. Analysis confirmed that the user had used <strong>Microsoft Edge</strong> to perform the download.</p>
+<p>Microsoft Edge stores browsing and download activity in SQLite databases located in:</p>
+<pre><code class="language-text">C:\Users\ethan\AppData\Local\Microsoft\Edge\User Data\Default\
+</code></pre>
+<p><img loading="lazy" width="800" height="193" src="images/silent-breach-06.png" alt="Silent Breach · Figure 6"></p>
+<p>we open the downloads table then we scroll to the right to get the URL</p>
+<p><img loading="lazy" width="800" height="262" src="images/silent-breach-07.png" alt="Silent Breach · Figure 7"></p>
+<blockquote>
+<p><strong>Answer:</strong> <code>http://192.168.16.128:8000/IMF-Info.pdf.exe</code></p>
+</blockquote>
+<h2>Question 3</h2>
+<blockquote>
+<p><strong>What application did the user use to download this file?</strong></p>
+</blockquote>
+<p>Already known from the previous question</p>
+<blockquote>
+<p>Answer: <strong>Microsoft Edge</strong></p>
+</blockquote>
+<h2>Question 4</h2>
+<blockquote>
+<p><strong>By examining Windows Mail artifacts, we found an email address mentioning three IP addresses of servers that are at risk or compromised. What are the IP addresses?</strong></p>
+</blockquote>
+<p>To extract the IP addresses mentioned in a suspicious email, we investigated <strong>Windows Mail artifacts</strong> located in the following path:</p>
+<pre><code class="language-text"> Users\&lt;user&gt;\Appdata\Local\Packages\microsoft.windowscommunicationsapps_8wekyb3d8bbwe\LocalState\
+</code></pre>
+<p>This file is part of the Windows Mail application’s storage and may contain cached content from received or sent emails, including email addresses, IP addresses, and other indicators of compromise.</p>
+<p>We loaded the <code>HxStore.hxd</code> file into <strong>FTK Imager</strong> for forensic analysis.</p>
+<p>Using FTK’s built-in <strong>filtering and regex search</strong> capabilities, we applied the following <strong>regular expression</strong> to extract IPv4 addresses:</p>
+<p><img loading="lazy" width="366" height="202" src="images/silent-breach-08.png" alt="Silent Breach · Figure 8"></p>
+<pre><code class="language-text">\b(?:\d{1,3}\.){3}\d{1,3}\b
+</code></pre>
+<p>This pattern matches standard IPv4 addresses and is sufficient for locating all IP-like values.</p>
+<p>After extracting and searching for “Risk” and IP-like strings, the following addresses were found:<br><code>145.67.29.88</code>, <code>212.33.10.112</code>, and <code>192.168.16.128</code></p>
+<p><img loading="lazy" width="519" height="75" src="images/silent-breach-09.png" alt="Silent Breach · Figure 9"></p>
+<blockquote>
+<p><strong>Answer:145.67.29.88, 212.33.10.112, 192.168.16.128</strong></p>
+</blockquote>
+<h2>Question 5</h2>
+<blockquote>
+<p><strong>By examining the malicious executable, we found that it uses an obfuscated PowerShell script to decrypt specific files. What predefined password does the script use for encryption?</strong></p>
+</blockquote>
+<p>To solve this, we started by analyzing the malicious executable using <strong>Detect It Easy (DIE)</strong>.</p>
+<ul>
+<li>The file is a 64-bit Windows executable (<code>.exe</code>) with the name <code>IMF-info.pdf.exe</code>.</li>
+</ul>
+<p><img loading="lazy" width="715" height="527" src="images/silent-breach-10.png" alt="Silent Breach · Figure 10"></p>
+<p>The <strong>overlay</strong> section indicates that this executable contains <strong>compiled JavaScript code</strong>, likely from <strong>Node.js</strong>, <strong>Electron</strong>, or a similar JS runtime environment. This strongly suggests the binary may embed a JavaScript or PowerShell dropper using:</p>
+<ul>
+<li><code>Node.js</code> to spawn PowerShell</li>
+<li><code>JScript/HTA-style stagers</code></li>
+</ul>
+<p>This aligns with your scenario that a <strong>PowerShell script is used for decryption,</strong> it may be embedded in the JavaScript code.</p>
+<p><img loading="lazy" width="800" height="37" src="images/silent-breach-11.png" alt="Silent Breach · Figure 11"></p>
+<p>To analyze the file’s content without fully reversing it, we used <strong>FLOSS (FireEye’s Lateral Obfuscation String Solver)</strong> to extract readable and deobfuscated strings from the binary.</p>
+<ul>
+<li>The output was saved into a <code>.txt</code> file</li>
+<li>The file was very large, so scrolling through it manually would be inefficient</li>
+</ul>
+<p>Since the question specifically mentions the use of a <strong>PowerShell script</strong>, we searched the FLOSS output for terms related to PowerShell.</p>
+<p>In particular, we filtered the strings using:</p>
+<pre><code class="language-text">.ps1
+</code></pre>
+<p>This helped us quickly locate the portion of the script or file path that referenced a PowerShell script.</p>
+<p><img loading="lazy" width="800" height="319" src="images/silent-breach-12.png" alt="Silent Breach · Figure 12"></p>
+<p>we found this obfuscated script</p>
+<blockquote>
+<p>This edition omits the raw script excerpts. The investigation notes below describe the evidence.</p>
+</blockquote>
+<p>By analyzing the structure of the PowerShell script, we observed that the payload undergoes <strong>two layers of obfuscation</strong> before execution:</p>
+<ol>
+<li><strong>Base64 Encoding</strong></li>
+<li><strong>String Reversal</strong></li>
+</ol>
+<p>This means the actual malicious script was first Base64-encoded, and then the resulting string was reversed before being embedded.</p>
+<p>To recover the original PowerShell content, we copied the encoded string and used <strong>CyberChef</strong> with the following operations:</p>
+<ul>
+<li><strong>“Reverse”</strong> — to undo the character order</li>
+<li><strong>“From Base64”</strong> — to decode the original script</li>
+</ul>
+<p>This revealed the full deobfuscated PowerShell payload, which included the predefined password used for decryption.</p>
+<blockquote>
+<p>The lab decryption password is omitted here.</p>
+</blockquote>
+<h2>Question 6</h2>
+<blockquote>
+<p><strong>After identifying how the script works, decrypt the files and submit the secret string.</strong></p>
+</blockquote>
+<p>from the scenario we Know that we have encrypted files we need to recover</p>
+<p><img loading="lazy" width="600" height="162" src="images/silent-breach-13.png" alt="Silent Breach · Figure 13"></p>
+<p>From the scenario details, we know that several files on the user’s <strong>Desktop</strong> were encrypted by the malicious executable. After deobfuscating the PowerShell script in the previous step, we obtained both the <strong>decryption logic</strong> and the <strong>predefined password</strong> used by the attacker.</p>
+<p>We navigated to the user’s Desktop and identified the encrypted files. After extracting them, we used the <strong>deobfuscated PowerShell code</strong> as a base to build a custom <strong>decryption script</strong>.</p>
+<p>we managed to get <strong>IMF-Secret.decrypted.pdf</strong> which contain</p>
+<p><img loading="lazy" width="702" height="242" src="images/silent-breach-15.png" alt="Silent Breach · Figure 15"></p>
+<p>And the other File <strong>IMF-Mission.decrypted.pdf</strong> which contain</p>
+<p><img loading="lazy" width="544" height="739" src="images/silent-breach-16.png" alt="Silent Breach · Figure 16"></p>
+<blockquote>
+<p><strong>Answer: CyberDefenders{N3v3r_eX3cuTe_F!l3$<em>dOwnL0ded_fr0m_M@lic10u5</em>$erV3r}</strong></p>
+</blockquote>
+<h2>Thanks For Reading Hope it was useful</h2>
+</template><template id="img-silent-breach"><img alt="" src="assets/reflection.webp"></template>
+<template id="post-webstrike"><p><img loading="lazy" src="images/webstrike-01.jpeg" alt="WebStrike · Figure 1"></p>
+<p><a target="_blank" rel="noreferrer" href="https://cyberdefenders.org/blueteam-ctf-challenges/webstrike/"><strong>https://cyberdefenders.org/blueteam-ctf-challenges/webstrike/</strong></a></p>
+<h2>Scenario</h2>
+<blockquote>
+<p>A suspicious file was identified on a company web server, raising alarms within the intranet. The Development team flagged the anomaly, suspecting potential malicious activity. To address the issue, the network team captured critical network traffic and prepared a PCAP file for review.<br>Your task is to analyze the provided PCAP file to uncover how the file appeared and determine the extent of any unauthorized activity.</p>
+</blockquote>
+<p>Tools:</p>
+<ul>
+<li><strong>Snort</strong></li>
+<li><strong>Wireshark</strong></li>
+</ul>
+<p>First we start by unzipping the file to start the investigation of the pcap file we have .</p>
+<h2>Question 1</h2>
+<blockquote>
+<p><strong>Identifying the geographical origin of the attack helps in implementing geo-blocking measures and analyzing threat intelligence. From which city did the attack originate?</strong></p>
+</blockquote>
+<p>so we need to identify the malicious IP and find it’s geographical location.</p>
+<p><img loading="lazy" width="800" height="33" src="images/webstrike-02.png" alt="WebStrike · Figure 2"></p>
+<p>I used snort to to analyze the traffic from the file <code>c116-WebStrike.pcap</code> using:</p>
+<ul>
+<li>the rules in <code>snort3-community.rules</code></li>
+<li>the configuration file <code>snort.lua</code></li>
+<li>logs and alerts written to <code>/var/log/snort/</code></li>
+<li>using the fast alert format for easier reading</li>
+</ul>
+<p><img loading="lazy" width="800" height="76" src="images/webstrike-03.png" alt="WebStrike · Figure 3"></p>
+<p>Snort detected <strong>HTTP access to a vulnerable PHP file</strong> (<code>upload.php</code>) in a <strong>Mambo</strong> web application. and the source IP is <strong>117.11.88.124.</strong></p>
+<p><img loading="lazy" width="800" height="461" src="images/webstrike-04.png" alt="WebStrike · Figure 4"></p>
+<p>Then i used <strong>What Is My IP</strong> to find the geolocation of the Attacker.</p>
+<h2>Question 2</h2>
+<blockquote>
+<p><strong>Knowing the attacker’s User-Agent assists in creating robust filtering rules. What’s the attacker’s Full User-Agent?</strong></p>
+</blockquote>
+<p><img loading="lazy" width="800" height="436" src="images/webstrike-05.png" alt="WebStrike · Figure 5"></p>
+<p>To get the user agent we go to <strong>Wireshark</strong> then we view the details of any <strong>HTTP</strong> packet.</p>
+<p><img loading="lazy" width="800" height="328" src="images/webstrike-06.png" alt="WebStrike · Figure 6"></p>
+<p>Then we found the User-Agent we need.</p>
+<h2>Question 3</h2>
+<blockquote>
+<p><strong>We need to determine if any vulnerabilities were exploited. What is the name of the malicious web shell that was successfully uploaded?</strong></p>
+</blockquote>
+<p>To determine if any vulnerabilities were exploited and identify the name of the malicious web shell by applying this filter:</p>
+<pre><code class="language-text">http.request.method == &quot;GET&quot;
+</code></pre>
+<p><img loading="lazy" width="800" height="237" src="images/webstrike-07.png" alt="WebStrike · Figure 7"></p>
+<p>We notice there is a malicious packet which contain a web shell.</p>
+<pre><code class="language-text">GET /reviews/uploads/image.jpg.php HTTP/1.1
+</code></pre>
+<h3>Why this is suspicious</h3>
+<ul>
+<li>The filename <code>image.jpg.php</code> uses <strong>double extensions</strong>, a common evasion trick to bypass insecure upload filters that check for image extensions like <code>.jpg</code>.</li>
+</ul>
+<h2>Question 4</h2>
+<blockquote>
+<p><strong>Identifying the directory where uploaded files are stored is crucial for locating the vulnerable page and removing any malicious files. Which directory is used by the website to store the uploaded files?</strong></p>
+</blockquote>
+<p>we can find the answer of this question in the previous one.</p>
+<h2>Question 5</h2>
+<blockquote>
+<p><strong>Which port, opened on the attacker’s machine, was targeted by the malicious web shell for establishing unauthorized outbound communication?</strong></p>
+</blockquote>
+<p>The port opened on the attacker’s machine that was targeted by the web shell is:</p>
+<p><strong>8080</strong></p>
+<h2>Question 6</h2>
+<blockquote>
+<p><strong>Recognizing the significance of compromised data helps prioritize incident response actions. Which file was the attacker attempting to exfiltrate?</strong></p>
+</blockquote>
+<p><img loading="lazy" width="800" height="372" src="images/webstrike-08.png" alt="WebStrike · Figure 8"></p>
+<p>Now we need to follow the packet; we know that is where the attack began, by using follow TCP stream</p>
+<p><img loading="lazy" width="800" height="432" src="images/webstrike-09.png" alt="WebStrike · Figure 9"></p>
+<p>Next, we examine the traffic to determine the attacker’s actions</p>
+<p><img loading="lazy" width="800" height="457" src="images/webstrike-10.png" alt="check the “cat” command"></p>
+<p><em>check the “cat” command</em></p>
+<p>This suggests that the attacker may have leveraged weak permissions or exploited a flaw in the system.</p>
+<p>Thanks for reading</p>
+</template><template id="img-webstrike"><img alt="" src="assets/blade.webp"></template>
+<script src="site.js"></script></body></html>

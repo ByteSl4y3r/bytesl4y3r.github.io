@@ -1,0 +1,44 @@
+[
+  {
+    "slug": "xlmrat",
+    "title": "XLMRat",
+    "source": "CyberDefenders",
+    "topic": "Network Forensics",
+    "date": "13 Jun 2026",
+    "keys": "PCAP, Wireshark, PowerShell, malware"
+  },
+  {
+    "slug": "watchmans-residue",
+    "title": "The Watchman’s Residue",
+    "source": "Holmes CTF",
+    "topic": "DFIR",
+    "date": "28 Sep 2025",
+    "keys": "Windows, logs, registry, digital forensics"
+  },
+  {
+    "slug": "victoris-osint",
+    "title": "Victoris 4.0 Finals",
+    "source": "IEEE Victoris",
+    "topic": "OSINT",
+    "date": "26 Sep 2025",
+    "keys": "Domains, attribution, public records"
+  },
+  {
+    "slug": "silent-breach",
+    "title": "Silent Breach",
+    "source": "CyberDefenders",
+    "topic": "Endpoint Forensics",
+    "date": "20 Jul 2025",
+    "keys": "Windows, browser history, FTK Imager",
+    "cover": "reflection"
+  },
+  {
+    "slug": "webstrike",
+    "title": "WebStrike",
+    "source": "CyberDefenders",
+    "topic": "Network Forensics",
+    "date": "15 Jun 2025",
+    "keys": "HTTP, Snort, Wireshark, packet capture",
+    "cover": "blade"
+  }
+]
