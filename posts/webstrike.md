@@ -2,8 +2,6 @@
 
 **CyberDefenders** · 2025-06-15 · Amr Khaled (ByteSlayer) · [Original on Medium](https://medium.com/@amrk5204/webstrike-blue-team-lab-cyberdefenders-baae354a0eac)
 
-![WebStrike · Figure 1](images/webstrike-01.jpeg)
-
 [**https://cyberdefenders.org/blueteam-ctf-challenges/webstrike/**](https://cyberdefenders.org/blueteam-ctf-challenges/webstrike/)
 
 ## Scenario
@@ -59,7 +57,7 @@ Then we found the User-Agent we need.
 
 To determine if any vulnerabilities were exploited and identify the name of the malicious web shell by applying this filter:
 
-```text
+```wireshark
 http.request.method == "GET"
 ```
 
@@ -67,7 +65,7 @@ http.request.method == "GET"
 
 We notice there is a malicious packet which contain a web shell.
 
-```text
+```http
 GET /reviews/uploads/image.jpg.php HTTP/1.1
 ```
 

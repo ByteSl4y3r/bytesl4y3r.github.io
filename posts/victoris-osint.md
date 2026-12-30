@@ -2,8 +2,6 @@
 
 **IEEE Victoris 4.0** · 2025-09-26 · Amr Khaled (ByteSlayer) · [Original on Medium](https://medium.com/@amrk5204/ieee-victoris-4-0-ctf-2025-finals-osint-challenges-bb611d468602)
 
-![Finals OSINT Challenges · Figure 1](images/victoris-osint-01.png)
-
 Hi there! I’m glad to share that I managed to solve 2 out of 3 OSINT challenges in the finals of IEEE Mansoura Student Branch VICTORIS 4.0.
 
 ![Finals OSINT Challenges · Figure 2](images/victoris-osint-02.png)
@@ -28,7 +26,7 @@ Follow the traces. Unmask the trickster. Gather his secrets.
 
 ## Flag format
 
-```text
+```flag
 IEEE{Real_Name,oldest.domain,Leakcount}
 ```
 
@@ -82,13 +80,13 @@ Investigate this breach using your OSINT and Threat-Intel skills.
 
 **NOTE:** if the paths were: `/usr/bin/`, `/usr/sbin`, `/usr/tmp`, then the hash will be:
 
-```text
+```expression
 CRC32("/usr/bin/,/usr/sbin,/usr/tmp")
 ```
 
 ## Flag Format
 
-```text
+```flag
 IEEE{name,group,string_crc32,paths_crc32}
 ```
 
@@ -112,7 +110,7 @@ i found analysis of this attack at [**sentinelone**](https://www.sentinelone.com
 
 ![Finals OSINT Challenges · Figure 9](images/victoris-osint-09.png)
 
-```text
+```hash
 sha256:9b4dfaca873961174ba935fddaf696145afe7bbf5734509f95feb54f3584fd9a
 ```
 
@@ -136,7 +134,7 @@ for the third part of the flag : **3f2d5b79**
 
 and for the final part we clearly saw the path’s the malware uses
 
-```text
+```path
 /dev/loopXX
 /dev/sdXX
 /dev/mtdXX
@@ -155,7 +153,7 @@ and the final part is 680afa6e
 
 **the final flag is:**
 
-```text
+```flag
 IEEE{Tooway,Sandworm,3f2d5b79,680afa6e}
 ```
 

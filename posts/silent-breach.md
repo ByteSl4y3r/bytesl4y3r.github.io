@@ -2,8 +2,6 @@
 
 **CyberDefenders** · 2025-07-20 · Amr Khaled (ByteSlayer) · [Original on Medium](https://medium.com/@amrk5204/silent-breach-lab-writeup-2aecb6761464)
 
-![Silent Breach · Figure 1](images/silent-breach-01.png)
-
 [Open the CyberDefenders lab](https://cyberdefenders.org/blueteam-ctf-challenges/silent-breach/)
 
 **Scenario**:
@@ -52,7 +50,7 @@ The contents typically look like this:
 
 If the `Zone.Identifier` ADS is missing (e.g., due to the file being copied to a FAT32 device, compressed into an archive, modified, or stripped by antivirus software), the next best approach is to examine the browser history and download records.
 
-```text
+```path
 C:\Users\<Username>\AppData\Local\<BrowserVendor>\<BrowserName>\User Data\Default\
 ```
 
@@ -60,7 +58,7 @@ As a secondary validation method, we examined the browser history. Only **Micros
 
 Microsoft Edge stores browsing and download activity in SQLite databases located in:
 
-```text
+```path
 C:\Users\ethan\AppData\Local\Microsoft\Edge\User Data\Default\
 ```
 
@@ -86,7 +84,7 @@ Already known from the previous question
 
 To extract the IP addresses mentioned in a suspicious email, we investigated **Windows Mail artifacts** located in the following path:
 
-```text
+```path
  Users\<user>\Appdata\Local\Packages\microsoft.windowscommunicationsapps_8wekyb3d8bbwe\LocalState\
 ```
 
@@ -98,7 +96,7 @@ Using FTK’s built-in **filtering and regex search** capabilities, we applied t
 
 ![Silent Breach · Figure 8](images/silent-breach-08.png)
 
-```text
+```regex
 \b(?:\d{1,3}\.){3}\d{1,3}\b
 ```
 
@@ -139,7 +137,7 @@ Since the question specifically mentions the use of a **PowerShell script**, we 
 
 In particular, we filtered the strings using:
 
-```text
+```extension
 .ps1
 ```
 

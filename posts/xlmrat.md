@@ -2,8 +2,6 @@
 
 **CyberDefenders** · 2026-06-13 · Amr Khaled (ByteSlayer) · [Original on Medium](https://medium.com/@amrk5204/xlmrat-lab-writeup-cyberdefenders-3dbcfd60264b)
 
-![XLMRat · Figure 1](images/xlmrat-01.jpeg)
-
 [Open the CyberDefenders lab](https://cyberdefenders.org/blueteam-ctf-challenges/xlmrat/)
 
 ## Scenario
@@ -14,7 +12,7 @@ A compromised machine has been flagged due to suspicious network traffic. Your t
 
 > **The attacker successfully executed a command to download the first stage of the malware. What is the URL from which the first malware stage was installed?**
 
-first we will search in the http packets so we filter with **http.request** to found:
+first we will search in the http packets so we filter with `http.request` to found:
 
 ![XLMRat · Figure 2](images/xlmrat-02.png)
 
@@ -86,7 +84,7 @@ The script points to a Windows utility.
 
 The path is deliberately obfuscated with extra `#` characters that are stripped before execution. Once resolved, it points to:
 
-```text
+```path
 C:\Windows\Microsoft.NET\Framework\v4.0.30319\RegSvcs.exe
 ```
 

@@ -2,8 +2,6 @@
 
 **Holmes CTF 2025** · 2025-09-28 · Amr Khaled (ByteSlayer) · [Original on Medium](https://medium.com/@amrk5204/holmes-ctf-2025-the-watchmans-residue-b1f534616c15)
 
-![The Watchman’s Residue · Figure 1](images/watchmans-residue-01.jpg)
-
 Hi there, I hope you all are doing well. This is my write-up from Holmes CTF 2025.
 
 I managed to solve most of **The Watchman’s Residue**
@@ -20,7 +18,7 @@ With help from D.I. Lestrade, Holmes acquires logs from a compromised MSP connec
 
 ## Questions
 
-```text
+```questions
 1- What was the IP address of the decommissioned machine used by the attacker to start a chat session with MSP-HELPDESK-AI? (IPv4 address)
 
 2- What was the hostname of the decommissioned machine? (string)
@@ -118,14 +116,14 @@ After successfully extracting credentials, the attacker sent a binary-encoded me
 
 Immediately after, the attacker sent one final message:
 
-```text
+```message
 "JM WILL BE BACK"
 id: 4d606f79315429f74b4a1fbd800a49fc
 ```
 
 We can confirm this was the last attacker message because the **next entry in the log** came from a legitimate user, not the attacker. That user responded with confusion:
 
-```text
+```message
 "What does this mean? Your last prompt says JM WILL BE BACK?"
 id: fecf08de2fef1f739b46599f1ed3b2a1
 ```
@@ -167,7 +165,7 @@ Answer: `James Moriarty`
 
 for this question i opened `TeamVeiwer15_Logfile.log` and i used this regex query to search for all internal ip’s
 
-```text
+```regex
 \b192\.168\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b
 ```
 
@@ -196,7 +194,7 @@ This confirms that the attacker’s internal IP address (`192.168.69.213`) is ti
 
 since he logged in at `2025/08/20 10:58:36.813` we start our investigation from there.
 
-```text
+```teamviewer
 2025/08/20 11:02:49.585  1052       5128 G1   Write file C:\Windows\Temp\safe\credhistview.zip
 2025/08/20 11:02:49.603  1052       5128 G1   Download from "safe\credhistview.zip" to "C:\Windows\Temp\safe\credhistview.zip" (56.08 kB)
 2025/08/20 11:02:49.604  1052       5128 G1   Write file C:\Windows\Temp\safe\Everything-1.4.1.1028.x86.zip
@@ -221,7 +219,7 @@ I could not find obvious execution or process logs for **WebBrowserPassView** in
 
 Exported the registry hive from the disk image:
 
-```text
+```path
 C:\Users\Cogwork_Admin\NTUSER.DAT
 ```
 
@@ -229,7 +227,7 @@ C:\Users\Cogwork_Admin\NTUSER.DAT
 
 Opened the hive with Registry Explorer (Eric Zimmerman) and navigated to:
 
-```text
+```registry
 Software\Microsoft\Windows\CurrentVersion\Explorer\UserAssist
 ```
 
@@ -264,7 +262,7 @@ After searching for **MIMIKATZ.**
 
 I discovered multiple entries showing when the tool was created and executed:
 
-```text
+```usn
 MIMIKATZ.EXE-A6294E76.pf .pf 285694 8 58188 2  514726464 07:08.2 FileCreate Archive|NotContentIndexed 36559424 D:\sherlok\watch_man\$J
 MIMIKATZ.EXE-A6294E76.pf .pf 285694 8 58188 2  514726576 07:08.2 DataExtend|FileCreate Archive|NotContentIndexed 36559536 D:\sherlok\watch_man\$J
 MIMIKATZ.EXE-A6294E76.pf .pf 285694 8 58188 2  514726688 07:08.2 DataExtend|FileCreate|Close Archive|NotContentIndexed 36559648 D:\sherlok\watch_man\$J
@@ -278,7 +276,7 @@ MIMIKATZ.EXE-A6294E76.pf .pf 285694 8 58188 2  514726688 07:08.2 DataExtend|File
 
 we can go back to `TeamViewer15_logfile.log` i searched for this number `5128` in the log file
 
-```text
+```teamviewer
 2025/08/20 11:12:07.902  1052       5128 G1   Send file C:\Windows\Temp\flyover\COG-HR-EMPLOYEES.pdf
 2025/08/20 11:12:07.930  2804       2904 S0   UdpOutputTracker(): max 73193 effectiveSent 74574 RTT 327
 2025/08/20 11:12:07.942  2804       2904 S0   UdpOutputTracker(): max 74574 effectiveSent 75955 RTT 327
@@ -299,7 +297,7 @@ by subtracting 1 hour
 
 To answer this we need to go back to the parsed `$J` file and then search for `Heisen-9` and i found these entries
 
-```text
+```usn
 Heisen-9 remote snapshot.kdbx .kdbx 286683 2 286680 2  514768896 11:09.7 FileCreate Archive 36601856 D:\sherlok\watch_man\$J
 Heisen-9 remote snapshot.kdbx .kdbx 286683 2 286680 2  514769016 11:09.7 FileCreate|Close Archive 36601976 D:\sherlok\watch_man\$J
 Heisen-9 remote snapshot.kdbx .kdbx 286683 2 286680 2  514769136 11:09.7 DataExtend Archive 36602096 D:\sherlok\watch_man\$J
@@ -320,7 +318,7 @@ When hovering on the `I` column, Excel shows a ceiled time (e.g., `11:09.7` → 
 
 once again we go back to the `$J` file to get the `dump.txt`
 
-```text
+```usn
 dump.txt .txt 286671 2 52307 16  514732816 08:06.4 DataExtend|FileCreate|Close Archive 36565776 D:\sherlok\watch_man\$J
 ```
 
@@ -338,13 +336,13 @@ To determine persistence, I investigated the **SOFTWARE hive** for suspicious mo
 
 I found the `Userinit` value, which normally points only to:
 
-```text
+```path
 C:\Windows\system32\userinit.exe,
 ```
 
 Instead, it had been modified to include:
 
-```text
+```files
 userinit.exe, JM.exe
 ```
 

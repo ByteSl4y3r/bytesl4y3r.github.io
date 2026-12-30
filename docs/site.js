@@ -1,4 +1,4 @@
-const posts=[{"slug":"xlmrat","title":"XLMRat","source":"CyberDefenders","topic":"Network Forensics","date":"13 Jun 2026","keys":"PCAP, Wireshark, PowerShell, malware","url":"https://medium.com/@amrk5204/xlmrat-lab-writeup-cyberdefenders-3dbcfd60264b","minutes":4},{"slug":"watchmans-residue","title":"The Watchman’s Residue","source":"Holmes CTF","topic":"DFIR","date":"28 Sep 2025","keys":"Windows, logs, registry, digital forensics","url":"https://medium.com/@amrk5204/holmes-ctf-2025-the-watchmans-residue-b1f534616c15","minutes":8},{"slug":"victoris-osint","title":"Victoris 4.0 Finals","source":"IEEE Victoris","topic":"OSINT","date":"26 Sep 2025","keys":"Domains, attribution, public records","url":"https://medium.com/@amrk5204/ieee-victoris-4-0-ctf-2025-finals-osint-challenges-bb611d468602","minutes":5},{"slug":"silent-breach","title":"Silent Breach","source":"CyberDefenders","topic":"Endpoint Forensics","date":"20 Jul 2025","keys":"Windows, browser history, FTK Imager","url":"https://medium.com/@amrk5204/silent-breach-lab-writeup-2aecb6761464","minutes":6},{"slug":"webstrike","title":"WebStrike","source":"CyberDefenders","topic":"Network Forensics","date":"15 Jun 2025","keys":"HTTP, Snort, Wireshark, packet capture","url":"https://medium.com/@amrk5204/webstrike-blue-team-lab-cyberdefenders-baae354a0eac","minutes":3}];
+const posts=[{"slug":"xlmrat","title":"XLMRat","source":"CyberDefenders","topic":"Network Forensics","date":"13 Jun 2026","keys":"PCAP, Wireshark, PowerShell, malware","url":"https://medium.com/@amrk5204/xlmrat-lab-writeup-cyberdefenders-3dbcfd60264b","minutes":3},{"slug":"watchmans-residue","title":"The Watchman’s Residue","source":"Holmes CTF","topic":"DFIR","date":"28 Sep 2025","keys":"Windows, logs, registry, digital forensics","url":"https://medium.com/@amrk5204/holmes-ctf-2025-the-watchmans-residue-b1f534616c15","minutes":8},{"slug":"victoris-osint","title":"Victoris 4.0 Finals","source":"IEEE Victoris","topic":"OSINT","date":"26 Sep 2025","keys":"Domains, attribution, public records","url":"https://medium.com/@amrk5204/ieee-victoris-4-0-ctf-2025-finals-osint-challenges-bb611d468602","minutes":5},{"slug":"silent-breach","title":"Silent Breach","source":"CyberDefenders","topic":"Endpoint Forensics","date":"20 Jul 2025","keys":"Windows, browser history, FTK Imager","url":"https://medium.com/@amrk5204/silent-breach-lab-writeup-2aecb6761464","minutes":6},{"slug":"webstrike","title":"WebStrike","source":"CyberDefenders","topic":"Network Forensics","date":"15 Jun 2025","keys":"HTTP, Snort, Wireshark, packet capture","url":"https://medium.com/@amrk5204/webstrike-blue-team-lab-cyberdefenders-baae354a0eac","minutes":3}];
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 let active,layout='grid';
 const byline=p=>`<div class="byline">${p.date}<i></i><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> ${p.minutes} min read</div>`;
@@ -36,6 +36,86 @@ document.addEventListener('keydown',e=>{
  if(!zoom.open&&(e.key==='/'||((e.ctrlKey||e.metaKey)&&e.key==='k'))){e.preventDefault();$('#find').click()}
 });
 const reader=$('#reader');
+const copyStatus=$('#copy-status');
+let statusTimer;
+async function writeClipboard(text){
+ try{
+  await navigator.clipboard.writeText(text);
+  return true;
+ }catch{
+  // Older browsers and local HTTP previews may lack the Clipboard API.
+  const field=document.createElement('textarea'),focus=document.activeElement;
+  field.readOnly=true;
+  field.style.cssText='position:fixed;top:0;left:-9999px;opacity:0';
+  field.value=text;
+  document.body.append(field);
+  field.select();
+  try{return document.execCommand('copy')}catch{return false}
+  finally{field.remove();focus?.focus({preventScroll:true})}
+ }
+}
+function bindCopy(button,code){
+ let timer;
+ button.addEventListener('click',async event=>{
+  const selection=getSelection();
+  if(!code.closest('pre')&&event.detail&&!selection.isCollapsed&&selection.containsNode(code,true))return;
+  const copied=await writeClipboard(code.textContent);
+  if(!button.isConnected)return;
+  clearTimeout(timer);
+  clearTimeout(statusTimer);
+  button.classList.toggle('copied',copied);
+  if(!copied){
+   selection.selectAllChildren(code);
+   copyStatus.textContent='Copy unavailable. Copy the selected text manually.';
+  }else{
+   copyStatus.textContent='Copied to clipboard';
+  }
+  copyStatus.classList.toggle('quiet',copied&&button.classList.contains('copy-block'));
+  timer=setTimeout(()=>button.classList.remove('copied'),1800);
+  statusTimer=setTimeout(()=>copyStatus.textContent='',copied?1800:5000);
+ });
+}
+// Keep columns aligned by default. Offer wrapping only for long lines.
+const codeSize=new ResizeObserver(entries=>{
+ for(const {target:pre} of entries){
+  const wide=pre.scrollWidth>pre.clientWidth;
+  const wrap=pre.previousElementSibling.querySelector('.wrap-code');
+  wrap.hidden=!wide&&!pre.classList.contains('wrapped');
+  pre.tabIndex=wide||pre.scrollHeight>pre.clientHeight?0:-1;
+ }
+});
+function setupCode(article){
+ for(const code of article.querySelectorAll('code')){
+  if(code.closest('a,button'))continue;
+  const pre=code.closest('pre');
+  if(pre){
+   const frame=document.createElement('div');
+   frame.className='snippet';
+   frame.innerHTML='<div class="snippet-bar"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg><span></span>'+
+    '<button type="button" class="wrap-code" title="Wrap lines" aria-label="Wrap lines" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16-3 3 3 3"/><path d="M3 12h14.5a1 1 0 0 1 0 7H13"/><path d="M3 19h6"/><path d="M3 5h18"/></svg></button>'+
+    '<button type="button" class="copy-block"><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg> Copy</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Copied</span></button></div>';
+   const label=pre.dataset.language||'Plain text';
+   frame.querySelector('span').textContent=label;
+   pre.replaceWith(frame);
+   frame.append(pre);
+   const wrap=frame.querySelector('.wrap-code');
+   wrap.onclick=()=>wrap.setAttribute('aria-pressed',pre.classList.toggle('wrapped'));
+   codeSize.observe(pre);
+   const button=frame.querySelector('.copy-block');
+   button.setAttribute('aria-label','Copy '+label);
+   bindCopy(button,code);
+  }else{
+   const button=document.createElement('button');
+   button.type='button';
+   button.className='copy-inline';
+   button.title='Click to copy';
+   button.setAttribute('aria-label','Copy '+code.textContent);
+   code.replaceWith(button);
+   button.append(code);
+   bindCopy(button,code);
+  }
+ }
+}
 const defaultPage=$('#profile').hidden?'home':'about';
 let outline=[],selected=-1,pinned=null;
 const resizeOutline=new ResizeObserver(()=>trackSection(true));
@@ -87,9 +167,10 @@ function buildOutline(article){
 }
 reader.addEventListener('click',e=>{
  if(e.target.matches('article img')){let img=$('#zoom img');img.src=e.target.src;img.alt=e.target.alt;zoom.showModal()}
-
 });
 function route(){
+ codeSize.disconnect();
+ copyStatus.textContent='';
  resizeOutline.disconnect();outline=[];selected=-1;pinned=null;
  const key=location.hash.slice(1)||defaultPage;
  active=posts.find(p=>p.slug===key);
@@ -109,10 +190,7 @@ function route(){
   if(p.url)reader.querySelector('.byline').insertAdjacentHTML('beforeend',`<i></i><a href="${p.url}" rel="noreferrer" target="_blank">Original on Medium ↗</a>`);
   const article=$('article');article.append($('#post-'+p.slug).content.cloneNode(true));
   $('aside').prepend($('#img-'+p.slug).content.cloneNode(true));
-  const first=article.querySelector('p:first-child img:only-child');
-  if(first){
-   const box=document.createElement('details');box.innerHTML='<summary>Original challenge artwork</summary>';box.append(first.parentElement);article.append(box);
-  }
+  setupCode(article);
   if(p.slug==='webstrike')article.querySelector('a[href*="cyberdefenders.org"]').textContent='Open the CyberDefenders lab ↗';
   buildOutline(article);
   article.insertAdjacentHTML('beforeend',`<a class="next" href="#${next.slug}">Read next · ${next.title} <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>`);

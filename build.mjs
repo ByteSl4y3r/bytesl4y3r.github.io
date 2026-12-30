@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {marked} from 'marked';
+import {codeRenderer} from './src/highlight.mjs';
 import * as icons from 'lucide';
+marked.use({renderer:codeRenderer});
 const read=f=>fs.readFileSync(f,'utf8');
 const write=(f,body)=>fs.writeFileSync('docs/'+f,body);
 const meta=JSON.parse(read('posts.json'));
