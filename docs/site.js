@@ -334,19 +334,22 @@ function makeDragon(g,image,surface,random){
  const tau=2*Math.PI, {sin,cos,atan2,hypot}=Math;
  const clamp=x=>Math.max(0,Math.min(1,x));
  const mix=(a,b,u)=>a+(b-a)*u;
+ const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+ // A periodic cubic B-spline keeps velocity AND curvature continuous
+ // through both banks. The depth coordinate controls the apparent size.
  const controls=[
-  [905,204,1],[700,146,.97],[466,110,.72],[246,177,.45],
-  [157,374,.08],[248,555,-.52],[552,580,-1],[920,544,-.9],
-  [1117,517,-.53],[1277,403,0],[1245,246,.55],[1093,177,.86]
+  [915,190,1],[690,136,1.07],[461,90,.78],[210,138,.48],
+  [99,375,.02],[177,597,-.57],[527,675,-1],[915,625,-1],
+  [1158,562,-.57],[1318,418,-.06],[1264,174,.51],[1102,162,.90]
  ];
- // Resample by length so adjacent vertebrae stay together in tight bends.
  const spine=[];
  const point=i=>controls[(i+controls.length)%controls.length];
  for(let i=0;i<controls.length;i++){
   const a=point(i-1), b=point(i), c=point(i+1), d=point(i+2);
-  for(let n=0;n<160;n++){
-   const u=n/160;
-   spine.push(b.map((v,k)=>v+.5*u*(c[k]-a[k]+u*(2*a[k]-5*v+4*c[k]-d[k]+u*(3*(v-c[k])+d[k]-a[k])))));
+  for(let n=0;n<120;n++){
+   const u=n/120,v=1-u;
+   spine.push(b.map((p,k)=>(a[k]*v**3+p*(4-6*u*u+3*u**3)+
+    c[k]*(4-6*v*v+3*v**3)+d[k]*u**3)/6));
   }
  }
  const path=[];
@@ -573,12 +576,8 @@ function makeDragon(g,image,surface,random){
   }
   g.restore();
  }
- function face(t,p,a,size){
-  // Foreshorten the swept horns as the dragon banks away. Keep the
-  // muzzle and the first neck joint in view through the upper corner.
-  const turn=clamp((735-p.x)/325)*clamp((407-p.y)/143);
-  g.save();g.translate(p.x,p.y);g.rotate(a*(1-.34*turn));
-  g.scale(size*(1-.29*turn),size*(1-.20*turn));
+ function face(t,p,a,sx,sy){
+  g.save();g.translate(p.x,p.y);g.rotate(a);g.scale(sx,sy);
   g.translate(-883,-204);
   const wave=17*sin(2.3*t);
   function filament(path,width){
@@ -589,10 +588,6 @@ function makeDragon(g,image,surface,random){
   filament('M777 242C673 271 629 '+(178+wave)+' 725 158S841 20 999 '+(99+wave),4);
   filament('M772 246C680 237 707 '+(145+wave)+' 797 151S839 25 981 '+(92-wave),2.6);
   filament('M846 260C984 292 1167 '+(310+wave)+' 968 321S832 '+(408+wave)+' 835 399',3.6);
-  for(let i=0;i<8;i++){
-   const y=161+i*10,tip=1342-i*18;
-   filament('M1063 '+y+'Q1183 '+(y-92+wave)+' '+tip+' '+(y-58+sin(i*.73+t*3)*56),2.2-i*.14);
-  }
   g.drawImage(head,738,0);
   // Tapered silver guard hairs link the cheek to the moving mane.
   for(let n=0;n<8;n++){
@@ -611,45 +606,192 @@ function makeDragon(g,image,surface,random){
   g.fillStyle='#45121a';g.fill(new Path2D('M883 198L886 197L885 206Z'));
   g.restore();
  }
+ // Follow the crest as the dragon banks. The roots are attached to the
+ // cheek, while the free ends trail the spine instead of the skull.
+ function mane(joints,t){
+  for(let i=0;i<15;i++){
+   const root=joints[0],mid=joints[4],bend=joints[6],tip=joints[8+i%5];
+   const side=i<8?-1:1,h=side*(.49+.06*(i%8));
+   const lag=sin(t*2.6-.51*i);
+   const x=root.x+root.nx*h,y=root.y+root.ny*h;
+   const end=side*(1.1+.21*lag+.08*(i%6));
+   const u=h*1.58,v=h*(1.7+.28*lag);
+   const tx=tip.x+tip.nx*end,ty=tip.y+tip.ny*end;
+   g.beginPath();g.moveTo(x,y);
+   g.bezierCurveTo(mid.x+mid.nx*u,mid.y+mid.ny*u,bend.x+bend.nx*v,bend.y+bend.ny*v,tx,ty);
+   g.bezierCurveTo(bend.x+bend.nx*(v+.015),bend.y+bend.ny*(v+.015),
+    mid.x+mid.nx*(u+.12),mid.y+mid.ny*(u+.12),x,y);
+   g.fillStyle=i%4===1?'#c99cea':'#452456';g.fill();
+   g.strokeStyle=i%4===2?'#cd9ce9bb':'#9668bf88';g.lineWidth=.87;g.stroke();
+  }
+ }
  return t=>{
   const phase=t*tau/14;
-  const travel=(phase-.60*sin(phase)+.07*sin(phase*2))*path.length/tau;
-  const joints=[];
-  // Spacing varies with perspective and diameter, while the attached
-  // brush strokes keep a stable index from frame to frame.
-  const count=fins.length;
+  // Glide across the front and pick up speed on the hidden side.
+  const travel=(phase-.32*sin(phase)+.025*sin(phase*2))*path.length/tau;
+  const nose=at(travel),ahead=at(travel+145),behind=at(travel-100);
+  // A small amount of lead lets the nose round the bend before the
+  // shoulder. Shorten the horns smoothly as the head turns in depth.
+  const facing=atan2(behind.y-ahead.y,behind.x-ahead.x);
+  const turn=smooth((765-nose.x)/362)*smooth((405-nose.y)/196);
+  const bank=smooth((nose.x-1015)/250);
+  let heading=facing-(.19+.10*turn)*sin(facing)+.026*sin(1.79*t);
+  const size=.63+.39*smooth((nose.z+.12)/1.12);
+  const sx=size*(1-.27*turn-.19*bank),sy=size*(1-.23*turn-.10*bank);
+  nose.y+=5.8*sin(1.42*t);
+  // Keep the horn tips within the upper arc. Ease the pitch before
+  // reaching the edge instead of clipping or abruptly scaling the head.
+  if(nose.y<270){
+   const length=hypot(369*sx,184*sy);
+   const limit=atan2(184*sy,369*sx)-Math.asin(clamp((nose.y+18)/length));
+   const correction=limit-heading;
+   heading+=.5*smooth((270-nose.y)/85)*(correction+hypot(correction,.053));
+  }
+  heading+=.31*bank*smooth((466-nose.y)/191);
+  const joints=[],count=fins.length;
   for(let i=0;i<count;i++){
-   const u=i/(count-1),r=u*(1.45-.45*u);
-   const s=travel-91-1660*r,p=at(s);
+   const u=i/(count-1),r=u*(1.36-.36*u);
+   const dist=53+1640*r,s=travel-dist,p=at(s);
    const before=at(s-22),after=at(s+22);
    const a=atan2(before.y-after.y,before.x-after.x);
-   const wave=sin(15*r-4*phase)+.29*sin(25*r-6*phase);
-   const bend=wave*(9+32*sin(Math.PI*r))+r**4*76*cos(14*r-3*phase);
-   const profile=(.64+.41*sin(Math.PI*Math.min(1,r*1.65+.10)))*(1-r**3);
-   const radius=76*profile*(.78+.22*p.z)*(1+.055*sin(9*r-3*phase));
-   joints.push({x:p.x-sin(a)*bend,y:p.y+cos(a)*bend,near:p.z>=0,r:radius});
+   const wave=sin(11.7*r-3*phase)+.19*sin(21*r-5*phase);
+   const bend=wave*(9+25*sin(Math.PI*r))+r**4*40*cos(13*r-3*phase);
+   const profile=(.66+.39*sin(Math.PI*Math.min(1,r*1.55+.08)))*(1-r**3);
+   const radius=76*profile*(.78+.22*p.z)*(1+.027*sin(9*r-3*phase));
+   // Blend the first few vertebrae from the skull's tangent onto the
+   // flight path. The first joint stays tucked behind the cheek.
+   const free=smooth((dist-48)/239),neck=dist*(.71+.19*sx);
+   joints.push({
+    x:mix(nose.x+cos(heading)*neck,p.x-sin(a)*bend,free),
+    y:mix(nose.y+sin(heading)*neck,p.y+cos(a)*bend,free),
+    near:p.z>=0,r:mix(54*sy,radius,free)
+   });
   }
   for(let i=0;i<count;i++){
    const j=joints[i],a=joints[Math.max(0,i-1)],b=joints[Math.min(count-1,i+1)];
    j.angle=atan2(b.y-a.y,b.x-a.x);
    j.nx=-sin(j.angle)*j.r;j.ny=cos(j.angle)*j.r;
   }
-  const nose=at(travel),ahead=at(travel+75),neck=joints[2];
-  const heading=atan2(neck.y-ahead.y,neck.x-ahead.x);
   g.save();
   g.translate(45,31);g.scale(.935,.935);
   g.drawImage(rim,73,-121,1240,1120);
   for(const near of [false,true]){
    if(near)g.drawImage(disc,213,7,960,864);
    body(joints,near,t);
-   if((nose.z>=0)===near)face(t,nose,heading+.035*sin(2*t),.61+.44*Math.max(0,nose.z));
+   if((nose.z>=0)===near){
+    mane(joints,t);
+    face(t,nose,heading,sx,sy);
+   }
   }
   g.restore();
  };
 }
 
-// Draw only the scarf over the original rooftop portrait. The close-up
-// has separate ink layers for the hat, sword and shoulder.
+// The portrait, roof and mountains stay in print coordinates. The dragon
+// has a rigid skull, a flexible neck and long trailing strands of hair.
+function makeRooftop(g,image,sky,surface,silk){
+ const {width:W,height:H}=sky, base=sky.getContext('2d');
+ const {sin,cos}=Math;
+ base.drawImage(image,0,0);
+ // Continue the clouds under the cloth, including the holes between
+ // torn ends. Keep the source at the knot and below the shoulder.
+ const cloud=surface(W,H), c=cloud.getContext('2d');
+ c.drawImage(image,1010,365,390,206,1560,142,641,314);
+ const haze=c.createLinearGradient(0,203,0,413);
+ haze.addColorStop(0,'#362e4e85');haze.addColorStop(.43,'#9481b072');haze.addColorStop(1,'#c7b5e66b');
+ c.fillStyle=haze;c.fillRect(1560,142,641,314);
+ const coil=c.createLinearGradient(1904,0,2110,0);
+ coil.addColorStop(0,'#21182f00');coil.addColorStop(1,'#150e26ba');
+ c.fillStyle=coil;c.fillRect(1890,150,282,290);
+ function matte(layer,path,blur,padding){
+  const mask=surface(W,H),m=mask.getContext('2d');
+  m.lineJoin='round';m.lineWidth=padding*2;
+  m.fill(path);if(padding)m.stroke(path);
+  layer.save();layer.globalCompositeOperation='destination-in';
+  layer.filter='blur('+blur+'px)';layer.drawImage(mask,0,0);layer.restore();
+ }
+ matte(c,new Path2D(silk),5,14);
+ const anchor=c.createLinearGradient(1598,0,1623,0);
+ anchor.addColorStop(0,'#0000');anchor.addColorStop(1,'#000');
+ c.globalCompositeOperation='destination-in';c.fillStyle=anchor;c.fillRect(0,0,W,H);
+ base.drawImage(cloud,0,0);
+ const p=surface(W,H),d=p.getContext('2d');
+ d.drawImage(sky,0,0);
+ // Leave the rim of the eclipse, its diagonal stroke and the entire
+ // foreground figure outside the moving layer.
+ matte(d,new Path2D(`M882 244L975 190L1030 192L1145 88L1267 -42H2210V440
+  L2058 431L1946 391L1816 279L1668 218L1722 89L1622 99L1468 115L1361 238L1384 294
+  L1437 312L1401 351L1442 408L1292 449L1146 458L1058 374L942 399L889 316Z`),9,0);
+ // Pin the thin ray above the muzzle to the eclipse.
+ const ray=d.createLinearGradient(1001,167,1011,182);
+ ray.addColorStop(0,'#0000');ray.addColorStop(1,'#000');
+ d.globalCompositeOperation='destination-in';d.fillStyle=ray;d.fillRect(0,0,W,H);
+ // Extend the print past the frame so a dipping horn never reveals a seam.
+ const pad=40, crest=surface(W+pad,H+pad),k=crest.getContext('2d');
+ k.drawImage(p,0,pad);
+ for(let i=0;i<pad;i++){
+  // Continue the horn tips along their tangents into the overscan.
+  for(const [x,w,lean] of [[850,485,.59],[1335,200,1.8],[1535,280,2.7],[1815,357,-1]])
+   k.drawImage(p,x-lean*i,i,w,1,x,pad-1-i,w,1);
+ }
+ k.drawImage(crest,W-1,0,1,H+pad,W,0,pad,H+pad);
+ const eye=g.createRadialGradient(1102,211,0,1102,211,29);
+ eye.addColorStop(0,'#ffbc69');eye.addColorStop(.25,'#ff731c96');eye.addColorStop(1,'#ff441100');
+ function hair(t,pull){
+  g.lineCap='round';
+  // Streamers underneath the jaw and at the temples sweep on the
+  // downstroke. Vary length and lag to break up the bright outer edge.
+  for(let i=0;i<8;i++){
+   const temple=i<4,j=i%4,x=temple?1110+j*8:998+j*11,y=temple?227-j*4:303-j*4;
+   const reach=temple?249-19*j:133-14*j;
+   const a=t*3.34-j*.48, b=t*2.18-j*.32;
+   const h=(13+6*pull)*sin(a-2.3)+11*cos(b);
+   const tip=y+(temple?-75:58)+h;
+   const mid=y+(temple?-6:46)+sin(a)*8;
+   g.beginPath();g.moveTo(x,y);
+   g.bezierCurveTo(x+44,mid,x+reach*.64,tip-24*sin(b),x+reach,tip);
+   g.bezierCurveTo(x+reach*.64,tip-24*sin(b)+3,x+44,mid+5,x,y);
+   g.fillStyle=j%3===0?'#ead3ff64':'#b899dd41';g.fill();
+  }
+ }
+ return (t,pull)=>{
+  g.drawImage(sky,0,0);
+  g.save();g.clip(new Path2D('M850 282L1262 -5H2172V465H850Z'));
+  const breath=sin(t*1.23), tilt=.038*sin(t*1.23-.83)+.012*sin(t*2.35);
+  const dx=9*cos(t*1.23-.23)+2*sin(t*2.1),dy=10*breath+2.4*sin(t*2.12+.3);
+  g.save();
+  g.translate(1102+dx,211+dy);g.rotate(tilt);g.translate(-1102,-211);
+  g.drawImage(crest,842,0,320,504,842,-pad,320,504);
+  g.globalAlpha=.34+.26*cos(t*1.6);g.fillStyle=eye;g.fillRect(1074,182,58,58);
+  g.globalAlpha=1;g.restore();
+  // Attach the first vertebra to the skull's tangent. A slower wave
+  // travels over the arch of scales, with a smaller gust through the mane.
+  function joint(x){
+   const u=(x-1160)/1012,w=Math.min(1,u*2.2),free=w*w*(3-2*w);
+   const wave=sin(8*u-2.12*t)+.39*sin(15*u-3.34*t);
+   const bob=wave*(9+3*pull);
+   const px=1102+dx+(x-1102)*cos(tilt)+211*sin(tilt);
+   const py=211+dy+(x-1102)*sin(tilt)-211*cos(tilt);
+   return {x:px*(1-free)+x*free,y:py*(1-free)+bob*free,tilt:tilt*(1-free)};
+  }
+  const step=8;
+  let a=joint(1160);
+  for(let x=1160;x<W;x+=step){
+   const b=joint(x+step);
+   g.save();g.transform((b.x-a.x)/step,(b.y-a.y)/step,-sin(a.tilt),cos(a.tilt),a.x,a.y);
+   g.drawImage(crest,x,0,step+1,504,0,-pad,step+1,504);g.restore();a=b;
+  }
+  // The edge of the hat must always occlude the moving mane.
+  g.save();
+  g.clip(new Path2D('M1401 270L1500 151L1550 149L1664 131L1630 175L1530 211L1493 254L1471 342L1511 364L1474 421L1429 461L1406 409L1439 385L1429 351L1480 361L1430 288Z'));
+  g.drawImage(sky,0,0);g.restore();
+  g.save();g.translate(1102+dx,211+dy);g.rotate(tilt);g.translate(-1102,-211);
+  hair(t,pull);g.restore();
+  g.restore();
+ };
+}
+
+// Composite the figure and fabric in the coordinates of the two prints.
 function makeRonin(image, rooftop){
  const W=rooftop?2172:1536, H=rooftop?724:1024;
  const screen=document.createElement('canvas');
@@ -676,33 +818,45 @@ function makeRonin(image, rooftop){
   g.save();g.translate(px+dx,py+dy);g.rotate(angle);
   g.drawImage(p.ink,p.x-px,p.y-py);g.restore();
  }
- // Recess the sky behind the loose end without touching the silhouette.
  function backdrop(){
   const bg=surface(W,H), b=bg.getContext('2d');
+  if(rooftop)return makeRooftop(g,image,bg,surface,silk);
+  b.fillStyle='black';b.fillRect(0,0,W,H);
+  // Brushwork below the shoulder remains in front of the sky.
+  b.clip(new Path2D('M0 330H60L60 340L10 478L202 506L191 610L133 700L110 918L57 1024H0Z M257 1024L636 810L775 786L896 914L967 876L1060 846L1148 931L1249 874L1290 952L1320 852L1384 839L1504 756L1536 771V1024Z'));
   b.drawImage(image,0,0);
-  if(!rooftop){
-   b.fillStyle='black';b.fillRect(0,0,W,H);
-   // Keep the outer brushwork around the shoulder and the lower border.
-   b.save();
-   b.clip(new Path2D('M0 330H60L60 340L10 478L202 506L191 610L133 700L110 918L57 1024H0Z M257 1024L636 810L775 786L896 914L967 876L1060 846L1148 931L1384 839L1504 756L1536 771V1024Z'));
-   b.drawImage(image,0,0);b.restore();
-  }else{
-   const clouds=surface(W,H), sky=clouds.getContext('2d');
-   const haze=b.createLinearGradient(0,155,0,415);
-   haze.addColorStop(0,'#57486e');haze.addColorStop(.5,'#605080');haze.addColorStop(1,'#9883b6');
-   sky.fillStyle=haze;sky.fillRect(1500,95,695,380);
-   sky.globalAlpha=.38;sky.drawImage(image,936,366,441,211,1500,95,695,380);
-   sky.globalAlpha=1;sky.globalCompositeOperation='destination-in';
-   sky.filter='blur(13px)';
-   sky.fill(new Path2D('M1580 227L1650 208L1710 168L1810 166L1941 200L1985 228L2122 183L2229 192V422L1840 438L1655 382L1606 344Z'));
-   b.drawImage(clouds,0,0);
-   const shade=b.createRadialGradient(2110,263,30,2110,263,343);
-   shade.addColorStop(0,'#060412');shade.addColorStop(.38,'#09071aec');shade.addColorStop(.72,'#150e32a3');shade.addColorStop(1,'#0b071c00');
-   b.fillStyle=shade;b.fillRect(1760,0,412,615);
-  }
-  return bg;
+  return ()=>g.drawImage(bg,0,0);
  }
- const silk='M1582 231Q1638 271 1680 209Q1732 173 1786 186L1760 197L1812 223Q1897 213 1921 258L1890 243Q1932 288 1982 259Q2092 198 2172 240V330Q2131 296 2087 285L2110 312L2055 321L2022 343L2058 373L2073 387Q2014 396 1976 388Q1889 424 1825 395L1764 358L1681 367L1597 322L1582 290Z';
+ // The wind starts a little past the knot. Follow both sides of each
+ // torn thread so the slits between them show the moving scene behind.
+ const silk=`M1580 229Q1594 227 1598 240Q1615 246 1633 247
+  C1666 242 1671 217 1703 204Q1741 185 1759 184L1772 187L1759 188L1787 199
+  Q1763 196 1737 210L1753 207Q1777 217 1810 226
+  C1856 222 1886 216 1916 251L1894 237Q1913 270 1944 274
+  C1999 269 2045 216 2106 232L2147 243L2121 241L2141 253L2172 259
+  V323L2153 306L2155 312Q2123 304 2092 314L2098 311L2083 326
+  Q2053 314 2030 324L2012 341L2027 341L2018 346L2038 357L2020 356
+  Q2023 375 2060 386L2010 389L2021 398L1998 394L2004 398L1974 381
+  Q1948 382 1930 395L1956 392Q1918 403 1882 389L1858 389L1875 398
+  L1846 396L1858 402Q1820 400 1788 365Q1760 349 1723 355
+  L1748 355L1717 357L1701 361L1718 362Q1664 362 1615 320L1580 281Z`;
+ const ribbon=`M504 463Q580 461 637 482L645 500L665 510L676 528
+  Q708 547 749 570L789 579C895 555 1001 516 1071 555L1061 556
+  Q1087 576 1105 572Q1167 560 1200 538Q1230 518 1265 512L1245 525
+  Q1314 501 1355 495L1337 503C1423 477 1453 484 1502 522
+  Q1441 462 1391 517L1399 514Q1339 521 1341 553Q1390 548 1454 582
+  L1407 574Q1386 586 1444 603L1436 594Q1504 629 1515 707L1506 725L1510 699
+  Q1486 653 1433 655L1442 660Q1379 595 1327 600L1345 594
+  C1290 597 1306 647 1234 656L1268 652L1252 664L1299 642
+  L1282 661Q1209 675 1275 723Q1199 698 1179 679L1146 668
+  Q1089 655 1041 642L1023 631Q969 627 908 622L883 631L839 624L784 622
+  Q700 636 657 593L584 550L504 515Z`;
+ const streamer=`M649 581Q745 623 806 640C891 655 960 686 1023 715
+  Q1128 726 1168 751L1208 779L1142 764Q1166 776 1210 791
+  Q1260 803 1286 831L1257 823Q1301 880 1285 916L1284 886
+  Q1249 847 1221 849L1199 823L1126 793L1107 803L1137 822
+  L1100 830L1083 836Q1016 791 972 841L988 835L947 847L927 833L939 844
+  L889 793L829 756L803 724L763 683L710 641Z`;
  // The same wind field positions the ink, the hit area and each released
  // fragment. The collar is pinned and the two loose tails lag one another.
  const hems=[],duration=3.85;
@@ -714,7 +868,8 @@ function makeRonin(image, rooftop){
   const step=rooftop?4:5,cell=rooftop?7:9;
   const strips=Math.ceil(w/step);
   const lift=new Float32Array(strips+1),fold=new Float32Array(strips+1);
-  const scale=rooftop ? 1 : .96;
+  const along=new Float32Array(strips+1);
+  const pin=rooftop?48:Math.max(0,699-x);
   const pointTest=surface(1,1).getContext('2d');
   const mask=surface(w,h).getContext('2d',{willReadFrequently:true});
   mask.translate(-x,-y);mask.fill(shape);
@@ -722,7 +877,7 @@ function makeRonin(image, rooftop){
   // Precompute an irregular release order. No pixels are removed at rest.
   const pieces=[];
   for(let row=0;row<h;row+=cell){
-   const start=root+.055*sin(row*.072)+.023*sin(row*.37);
+   const start=root+.029*sin(row*.072)+.013*sin(row*.37);
    for(let col=Math.floor(w*start);col<w;col+=cell){
     const u=(col+cell/2)/w;
     // Include even those tiles that only touch a thread at the corner.
@@ -741,16 +896,16 @@ function makeRonin(image, rooftop){
    }
   }
   hems.push((px,py,tolerance)=>{
-   const local=(px-x)/scale,i=Math.floor(local/step);
-   if(i<0||i>=strips)return false;
+   if(px<x||px>=x+along[strips])return false;
+   let i=0;
+   while(i<strips-1&&x+along[i+1]<px)i++;
+   const local=i*step+(px-x-along[i]);
    const qy=y+h/2+(py-y-h/2-lift[i])/fold[i];
    pointTest.lineWidth=tolerance*2;
    return pointTest.isPointInPath(shape,x+local,qy)||pointTest.isPointInStroke(shape,x+local,qy);
   });
   function fray(){
-   c.globalCompositeOperation='copy';
-   c.drawImage(ink,0,0);
-   c.globalCompositeOperation='destination-out';
+   c.globalCompositeOperation='destination-out';c.fillStyle='#000';
    for(const f of pieces){
     if(elapsed<=f.start||elapsed>=f.returnAt+.44)continue;
     c.globalAlpha=smooth((elapsed-f.start)/.13)*(1-smooth((elapsed-f.returnAt)/.44));
@@ -764,7 +919,7 @@ function makeRonin(image, rooftop){
     const age=(elapsed-f.start)/f.duration;
     if(age<=0||age>=1)continue;
     const u=age*(.21+.79*age),k=1-u,arc=sin(u*Math.PI);
-    const sx=x+f.col*scale,sy=y+lift[f.i]+h*.5+(f.row-h*.5)*fold[f.i];
+    const sx=x+along[f.i]+f.col%step,sy=y+lift[f.i]+h*.5+(f.row-h*.5)*fold[f.i];
     const vx=Math.max(sinkX,sx+130);
     const swirl=arc*(k*(f.spread+32*sin(f.twist+time*1.6+u*5))+45*sin(time*2-u*5+phase));
     const px=sx+(vx-sx)*u,py=vy+(sy-vy)*k*k+swirl;
@@ -786,24 +941,43 @@ function makeRonin(image, rooftop){
    }
    g.globalAlpha=1;
   }
-  return (time,dy,pull)=>{
+  return (time,pull)=>{
    const active=elapsed<duration;
+   c.globalCompositeOperation='copy';c.drawImage(ink,0,0);
    if(active)fray();
-   const gust=.85+.18*sin(1.7*time)+.28*pull;
+   const gust=.84+.14*sin(1.64*time)+.25*pull;
+   const light=c.createLinearGradient(0,0,w,0);
    for(let i=0;i<=strips;i++){
-    const u=i/strips, a=7.2*u-3.64*time+phase;
-    const wave=sin(a)+.34*sin(13*u-5.2*time+phase)+.24*cos(4*u-1.9*time);
-    lift[i]=dy*(1-u)+amplitude*u*gust*wave;
-    fold[i]=1+u*(.095*cos(a)+.05*sin(11*u-4*time));
+    const col=Math.min(i*step,w);
+    const u=clamp((col-pin)/(w-pin)), soft=u*u*(2-u);
+    // Wind travels from the tied end to the free edge. The heavier
+    // folds trail the gust and fine ripples run along the tips.
+    const a=7.4*u-time*3.34+phase+.32*sin(1.33*time-2*u);
+    const b=13.6*u-time*4.71+phase;
+    const wave=sin(a)+.29*sin(b)+.18*cos(3.5*u-1.83*time+phase);
+    lift[i]=amplitude*soft*gust*wave;
+    fold[i]=1+soft*(.078*cos(a)+.042*sin(b));
+    // Shorten the projection of pitched fabric to conserve its length.
+    const rise=i?lift[i]-lift[i-1]:0;
+    const span=col-step*(i-1);
+    along[i]=i?along[i-1]+Math.sqrt(Math.max(.56*span*span,span*span-rise*rise)):0;
+    if(i%5===0||i===strips){
+     const d=soft*(cos(a+.34)+.39*cos(b));
+     light.addColorStop(col/w,d>0?'rgba(206,150,255,'+.075*d+')':'rgba(9,0,26,'+(-.14*d)+')');
+    }
    }
-   g.save();g.translate(x,y+h/2);g.scale(scale,1);
-   const material=active?sheet:ink;
-   // Match the tangent at the boundary of neighboring strips. This avoids
-   // stair steps along the fabric edge on the steep side of each ripple.
+   if(rooftop){
+    const extent=(w-pin+2)/(along[strips]-pin);
+    for(let i=1;i<=strips;i++)if(along[i]>pin)along[i]=pin+(along[i]-pin)*extent;
+   }
+   c.globalCompositeOperation='source-atop';c.fillStyle=light;c.fillRect(0,0,w,h);
+   g.save();g.translate(x,y+h/2);
    for(let i=0;i<strips;i++){
     const col=i*step,width=Math.min(step,w-col);
-    g.save();g.transform(1,(lift[i+1]-lift[i])/width,0,fold[i],col,lift[i]);
-    g.drawImage(material,col,0,width,h,0,-h/2,width+1.05,h);g.restore();
+    const dx=(along[i+1]-along[i])/width;
+    g.save();g.transform(dx,(lift[i+1]-lift[i])/width,0,fold[i],along[i],lift[i]);
+    // Overdraw one matching texel to close subpixel seams.
+    g.drawImage(sheet,col,0,width+1,h,0,-h/2,width+1,h);g.restore();
    }
    g.restore();
    if(active)scatter(time);
@@ -814,8 +988,8 @@ function makeRonin(image, rooftop){
   const body=piece(100,429,747,595,'M133 1024L142 933L201 837L164 839L210 755L162 774L173 744L262 579Q243 545 315 525Q384 425 475 436Q641 428 679 526L721 588L824 802L814 809L838 887L688 867L582 946L457 986L446 1024Z');
   const arm=piece(113,492,410,532,'M123 1024L145 926L200 838L167 845L209 755L162 774L170 747L262 574Q271 517 410 500L493 533L521 692L459 775L393 886L271 1024Z');
   const sword=piece(661,332,140,246,'M663 553L689 512Q644 476 706 472L758 342Q774 330 795 355L747 487Q798 537 744 533L736 567Z');
-  const upper=cloth(piece(502,455,1020,295,'M503 493Q587 454 663 506L754 569L798 580Q1001 509 1100 574C1205 579 1306 421 1503 521Q1425 457 1333 549L1453 580L1392 579Q1506 606 1515 719L1459 655L1409 634L1330 590L1234 640L1314 628L1240 681L1278 727L1129 663L1017 635L915 626L886 658L738 639L596 552Z'),43,0,.205);
-  const lower=cloth(piece(650,586,663,340,'M658 595Q793 638 904 665Q1093 742 1200 771L1144 776L1284 831L1251 825L1293 912L1220 850L1189 799L1131 796L1091 833L991 818L950 849L833 773L773 701Z'),46,1.2,.095);
+  const upper=cloth(piece(500,441,1025,300,ribbon),44,0,.256);
+  const lower=cloth(piece(644,570,666,366,streamer),45,.86,.117);
   return (t,pull)=>{
    const a=t*tau/5.6, tilt=sin(a), rise=4*cos(a+.38), roll=sin(a-.52);
    g.save();g.translate(4*tilt,rise);
@@ -823,12 +997,11 @@ function makeRonin(image, rooftop){
    paint(head,403,462,.013*roll,-5*roll,3*cos(2*a-.4));
    paint(body,394,880,.012*tilt);
    paint(arm,397,565,-.019*roll,4*tilt,4*sin(a));
-   lower(t,-rise,pull);upper(t,-rise*.55,pull);g.restore();
+   lower(t,pull);upper(t,pull);g.restore();
   };
  }
  function banner(){
-  const scarf=cloth(piece(1560,160,612,265,silk),32,0,.055);
-  return (t,pull)=>scarf(t,0,pull);
+  return cloth(piece(1560,160,612,265,silk),31,0,.14);
  }
  let bg,actor,dragon,last=-1,wind=-5,flight=0;
  const host=image.parentElement;
@@ -861,7 +1034,7 @@ function makeRonin(image, rooftop){
   }
  });
  return t=>{
-  if(!image.naturalWidth||!image.complete||t-last<1/35)return;
+  if(!image.naturalWidth||!image.complete||t-last<1/65)return;
   const box=(bg?screen:image).getBoundingClientRect();
   if(!box.width||box.bottom<0||box.top>innerHeight)return;
   if(!bg){
@@ -880,7 +1053,7 @@ function makeRonin(image, rooftop){
   const crop=Math.max(0,W-H*box.width/box.height);
   sinkX=rooftop?W-26-crop*(mobile.matches ? .1 : .5):1490;
   const pull=.32+.28*sin(flight*1.5)+Math.exp(-1.6*(flight-wind))*sin(3*(flight-wind));
-  g.drawImage(bg,0,0);
+  bg(flight,pull);
   if(dragon)dragon(flight);
   actor(flight,pull);
  };
@@ -949,100 +1122,141 @@ function makeEmber(){
  return {stop,sweep,ignite,ashes,end,age:()=>started===null?-1:(performance.now()-started)/1000};
 }
 
-// Keep each frozen maple's pitch as the ink spreads through it. Draw
-// flames in screen space so even an edge-on maple throws a rising flame.
+// Advect several scales of turbulence upward through the fire. Reuse
+// the resulting plume at different phases, speeds and angles, so the
+// cost of the fluid texture doesn't multiply with the number of leaves.
 function makeBurn(ctx,sprites,clock){
- const charred=new Map();
- for(const leaf of sprites){
-  const hot=document.createElement('canvas');
-  hot.width=hot.height=128;
-  const c=hot.getContext('2d');
-  c.drawImage(leaf,0,0);c.globalCompositeOperation='source-in';
-  const ramp=c.createLinearGradient(0,0,0,100);
-  ramp.addColorStop(0,'#dbe4ff');ramp.addColorStop(.25,'#1c0f38');ramp.addColorStop(.66,'#030108');
-  c.fillStyle=ramp;c.fillRect(0,0,128,128);charred.set(leaf,hot);
+ const {sin,cos,floor,abs}=Math;
+ const clamp=u=>Math.min(1,Math.max(0,u));
+ const ease=u=>{u=clamp(u);return u*u*(3-2*u)};
+ function pixels(w,h){
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  return c.getContext('2d');
  }
- const glow=document.createElement('canvas');
- glow.width=glow.height=100;
- const light=glow.getContext('2d'), halo=light.createRadialGradient(50,50,0,50,50,50);
- halo.addColorStop(0,'#c4b0ffda');halo.addColorStop(.34,'#8854ff87');halo.addColorStop(1,'#7030ff00');
- light.fillStyle=halo;light.fillRect(0,0,100,100);
- const {sin,cos}=Math;
- const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
- function flame(t,seed){
-  const a=t*(6.6+sin(seed*37))+seed*47, b=t*10+seed;
-  const lean=sin(seed*173);
-  ctx.rotate(.15*sin(a*.85)+lean*.38);
-  ctx.scale(.92+.17*cos(b+seed),1+.21*sin(seed*44)+.11*sin(a*1.7));
-  const bend=19*sin(a), tip=28*sin(a-1.6)+11*cos(b);
-  const h=97+20*sin(b)+14*cos(a*.63);
-  // Three uneven tongues with a single continuous, black core.
-  ctx.beginPath();ctx.moveTo(7*sin(a),26);
-  ctx.bezierCurveTo(-13,24,-31,17,-36,-6+7*sin(b));
-  ctx.quadraticCurveTo(-29,1,-22,2);
-  ctx.quadraticCurveTo(-32,-12,-27,-22);
-  ctx.quadraticCurveTo(-18,-35,-26+16*cos(b),-52-25*sin(a));
-  ctx.bezierCurveTo(-13,-47,-20,-27,-11,-24);
-  ctx.bezierCurveTo(-16+bend,-44,-31+bend,-57,tip,-h);
-  ctx.bezierCurveTo(tip-16,-h+27,23+bend,-44,12,-19);
-  ctx.quadraticCurveTo(31,-33,23+14*sin(a),-54-32*cos(b));
-  ctx.bezierCurveTo(38,-37,22,-31,30,-12);
-  ctx.quadraticCurveTo(38,0,26,14);
-  ctx.quadraticCurveTo(29,10,22,4);
-  ctx.quadraticCurveTo(24,27,7*sin(a),26);
-  ctx.lineJoin='round';
-  ctx.strokeStyle='#8447ed';ctx.lineWidth=5;ctx.stroke();
-  ctx.strokeStyle='#e3dfff';ctx.lineWidth=1.85;ctx.stroke();
-  ctx.fillStyle='#020107';ctx.fill();
-  ctx.beginPath();ctx.moveTo(-7,18);
-  ctx.bezierCurveTo(-34,9,-14,-4,-21,-22);
-  ctx.bezierCurveTo(-7,-11,-24,4,-7,18);
-  ctx.moveTo(4,21);ctx.bezierCurveTo(29,4,-1,-21,bend-6,-50);
-  ctx.bezierCurveTo(bend-10,-18,37,1,4,21);
-  ctx.fillStyle='#382075';ctx.fill();
-  ctx.beginPath();ctx.moveTo(3,7);
-  ctx.quadraticCurveTo(-11,-8,bend-5,-34);
-  ctx.quadraticCurveTo(-6,-9,3,7);
-  ctx.fillStyle='#9671ff';ctx.fill();
-  // Peel off separate, tapered flecks of ash above the flame.
-  for(let i=0;i<3;i++){
-   const u=(t*(.98+.11*i)+seed*.57+i/3)%1;
-   const x=27*cos(seed*13+i*5)+13*sin(i+u*4),y=-28-135*u;
-   const w=(1-u)*7;
-   ctx.beginPath();ctx.moveTo(x,y);
-   ctx.quadraticCurveTo(x-w*2,y-w,x+3*sin(a+i),y-4*w);
-   ctx.quadraticCurveTo(x+w,y-w*2,x,y);
-   ctx.fillStyle=i===1?'#ae91ff':'#06010c';ctx.fill();
-   ctx.lineWidth=1;ctx.strokeStyle='#c1bcff';ctx.stroke();
+ const W=72,H=112,frames=72,stages=40,side=80;
+ const plumes=pixels(W*9,H*8),chars=pixels(side*10,side*4);
+ const field=new Float32Array(64*4);
+ let state=6345;
+ for(let j=0;j<field.length;j++)field[j]=(state=state*16807%2147483647)/1073741824-1;
+ function noise(x,y){
+  const i=floor(x),j=floor(y);
+  const u=ease(x-i),v=ease(y-j);
+  const a=(j&3)*64,b=((j+1)&3)*64,left=i&63,right=(i+1)&63;
+  return (field[a+left]*(1-u)+field[a+right]*u)*(1-v)+
+   (field[b+left]*(1-u)+field[b+right]*u)*v;
+ }
+ // A plume's velocity increases with height. The outer reaction front
+ // catches the light, while the turbulent center stays nearly black.
+ function plume(frame){
+  const patch=plumes.createImageData(W,H),data=patch.data;
+  const travel=frame*4/frames;
+  for(let y=0;y<H;y++){
+   const h=(H-1-y)/H,z=h*(3.2-1.2*h)-travel;
+   const fade=ease((1-h)*6)*ease(h*15);
+   const drift=noise(21,z)*h*.43;
+   for(let x=0;x<W;x++){
+    const u=x/W*2-1;
+    const roll=noise(u*2.4+18,z*2);
+    const bend=u+drift+roll*(.046+h*.30);
+    const curl=noise(38+bend*5,z*2+roll*.26);
+    const grain=noise(47+bend*12,z*4+curl);
+    const turbulence=roll*.15+curl*.157+grain*.075+noise(bend*24,z*8)*.027;
+    const heat=.73-.96*h-(1.62+1.6*h)*bend*bend-.54*ease((.19-h)*6)+turbulence;
+    if(heat<-.32)continue;
+    const edge=ease(1-abs(heat-.018)*8);
+    const light=edge*(.75+.27*grain+.29*roll);
+    const violet=ease(1-abs(heat)*3.5);
+    const i=4*(y*W+x);
+    data[i]=3+violet*53+light*117;
+    data[i+1]=2+violet*23+light*97;
+    data[i+2]=9+violet*109+light*174;
+    data[i+3]=255*fade*ease((1-abs(u))*6)*
+     (.77*ease((heat+.07)*10)+.23*ease((heat+.32)*3));
+   }
   }
+  plumes.putImageData(patch,frame%9*W,floor(frame/9)*H);
  }
- return (sprite,size,age,seed)=>{
-  const time=age-clock.ignite;
-  const half=size*.5;
+ // The contact line moves from the outer lobes toward the stem.
+ // Scorch the veins first and leave a broken, luminous edge behind.
+ function scorch(){
+  const c=pixels(side,side);c.drawImage(sprites[0],0,0,side,side);
+  const data=c.getImageData(0,0,side,side).data;
+  const sheet=chars.createImageData(side*10,side*4),out=sheet.data;
+  for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+   const i=4*(x+y*side);
+   if(!data[i+3])continue;
+   const vein=data[i]/255;
+   const order=.14+.76*y/side-.12*abs(x/side-.5)+.04*vein+
+    .072*noise(x/8,y/7)+.048*noise(x/2,y/2);
+   for(let n=0;n<stages;n++){
+    const d=order-n/(stages-1);
+    if(d<-.04)break;
+    const j=4*(x+n%10*side+(y+floor(n/10)*side)*side*10);
+    const ink=ease((d-.05)/.15),edge=ease(1-abs(d)*16);
+    out[j]=6+data[i]*ink+240*edge;
+    out[j+1]=3+data[i+1]*ink+166*edge;
+    out[j+2]=12+data[i+2]*ink+244*edge;
+    out[j+3]=data[i+3]*ease((d+.04)*25);
+   }
+  }
+  chars.putImageData(sheet,0,0);
+ }
+ let prepared=0;
+ function leaf(sprite,size,age,seed){
+  const time=age-clock.ignite,half=size*.5;
   if(time<0||age>=clock.ashes){
-   if(age>=clock.ashes)ctx.globalAlpha*=smooth((age-clock.ashes)/(clock.end-clock.ashes));
+   if(age>=clock.ashes)ctx.globalAlpha*=ease((age-clock.ashes)/(clock.end-clock.ashes));
    ctx.drawImage(sprite,-half,-half,size,size);return;
   }
   const alpha=ctx.globalAlpha;
-  const heat=smooth(time/.26);
-  const life=smooth((clock.ashes-age)/.56);
-  const growth=.26+.74*smooth(time/.48);
-  if(time<1.3){
-   ctx.globalAlpha=alpha*(1-heat);
-   ctx.drawImage(sprite,-half,-half,size,size);
-   ctx.globalAlpha=alpha*heat*(1-smooth((time-.54)/.76));
-   ctx.drawImage(charred.get(sprite),-half,-half,size,size);
+  const delay=.12*(1+sin(seed*151));
+  const burn=clamp((time-delay)/(2.56+.52*cos(52*seed)));
+  const heat=ease((time-delay)/.42),life=ease((clock.ashes-age)/(.72+.27*sin(seed*23)));
+  if(burn<1){
+   const n=floor((stages-1)*burn);
+   if(heat<1){
+    ctx.globalAlpha=alpha*(1-heat);ctx.drawImage(sprite,-half,-half,size,size);
+   }
+   ctx.globalAlpha=alpha*heat;
+   ctx.drawImage(chars.canvas,n%10*side,floor(n/10)*side,side,side,-half,-half,size,size);
   }
+  if(heat*life<.001)return;
+  // Keep the frozen maple's pitch. Gravity gives all the flames and
+  // fine embers a common up direction, even on leaves seen edge-on.
   const m=ctx.getTransform(),dpr=ctx.canvas.width/innerWidth;
-  const scale=dpr*Math.max(17,size)/100;
-  ctx.setTransform(scale,0,0,scale,m.e,m.f);
-  ctx.scale(growth*(.66+.34*life),growth*life);
-  ctx.globalAlpha=Math.min(1,alpha*1.18)*heat*life;
-  ctx.save();ctx.globalAlpha*=.73;
-  ctx.drawImage(glow,-92,-146,184,228);
-  ctx.restore();
-  flame(time,seed);
+  const scale=dpr*Math.max(18,size);
+  const front=(burn-.38)*size*.61;
+  ctx.setTransform(scale,0,0,scale,m.e+front*m.c,m.f+front*m.d);
+  ctx.rotate(.18*sin(seed*71)+.10*sin(time*3+seed*2));
+  const fuel=heat*life*(1-.28*ease((burn-.65)/.35));
+  const height=fuel*(1.96+.45*cos(seed*32)+.26*sin(5*time+seed*19));
+  const span=(.32+.57*heat)*(.58+.42*life);
+  for(let i=0;i<3;i++){
+   const j=floor(frames*(time*(.61+.067*i+.084*cos(seed*87))+seed*13+i*.35))%frames;
+   const w=span*(i?1:1.85),h=height*(i?.52+.13*sin(seed+i*12+time*4):1);
+   const dx=i?(i===1?-.21:.22)*span:0;
+   ctx.globalAlpha=Math.min(1,alpha*1.24)*heat*life*(i?.53:1);
+   ctx.drawImage(plumes.canvas,j%9*W,floor(j/9)*H,W,H,dx-w*.5,-h*.82,w,h);
+  }
+  for(let i=0;i<7;i++){
+   const u=(time*(.66+.21*cos(seed*23+i))+seed*1.71+i*.376)%1;
+   const x=.27*cos(4*seed+i*35)+.21*u*sin(15*u+seed*71+i*4);
+   const y=-u*(1.62+.54*sin(seed+i));
+   const w=.026+.037*(1-u);
+   ctx.globalAlpha=Math.min(1,1.7*alpha)*heat*life*sin(Math.PI*u);
+   ctx.fillStyle=i%3===0?'#ffba90':i%2?'#d4abff':'#080512';
+   ctx.fillRect(x,y,w,w*(1.4+sin(u*25+i)));
+  }
+ }
+ // Spread texture generation across the initial gust, without paying
+ // for any of it on visits where the logo is never held.
+ leaf.prepare=age=>{
+  if(prepared>=frames)return;
+  if(!prepared)scorch();
+  const target=age>=clock.ignite?frames:Math.min(frames,prepared+4);
+  while(prepared<target)plume(prepared++);
  };
+ return leaf;
 }
 
 // A maple is drawn on a small surface once, then projected at different
@@ -1216,6 +1430,7 @@ function makeBurn(ctx,sprites,clock){
  function draw(){
   ctx.clearRect(0,0,width,height);
   if(playing){
+   if(age>=0)leaf.prepare(age);
    portrait(sceneTime,age,ember);
    homeRonin(sceneTime);profileRonin(sceneTime);
    aroundRonin();

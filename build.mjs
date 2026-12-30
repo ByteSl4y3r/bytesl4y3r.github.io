@@ -37,7 +37,7 @@ for(const [id,[pkg,file]] of Object.entries(fonts)){
  css=css.replace('FONT_'+id,path);
 }
 write('credits.txt',['lucide',...Object.values(fonts).map(([pkg])=>pkg)].map(p=>p+'\n'+read('node_modules/'+p+'/LICENSE')).join('\n'));
-const script=['site','portrait','dragon','ronin','ember','maples'].map(n=>read('src/'+n+'.js')).join('\n');
+const script=['site','portrait','dragon','rooftop','ronin','ember','maples'].map(n=>read('src/'+n+'.js')).join('\n');
 const js='const posts='+JSON.stringify(posts)+';\n'+script.replace(/ICON_([a-zA-Z]+)/g,(_,name)=>svg(name));
 const version=content=>createHash('sha256').update(content).digest('hex').slice(0,12);
 const social=read('src/social.html').trim();

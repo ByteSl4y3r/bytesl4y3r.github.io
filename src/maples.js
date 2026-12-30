@@ -169,6 +169,7 @@
  function draw(){
   ctx.clearRect(0,0,width,height);
   if(playing){
+   if(age>=0)leaf.prepare(age);
    portrait(sceneTime,age,ember);
    homeRonin(sceneTime);profileRonin(sceneTime);
    aroundRonin();

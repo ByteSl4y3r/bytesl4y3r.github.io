@@ -4,19 +4,22 @@ function makeDragon(g,image,surface,random){
  const tau=2*Math.PI, {sin,cos,atan2,hypot}=Math;
  const clamp=x=>Math.max(0,Math.min(1,x));
  const mix=(a,b,u)=>a+(b-a)*u;
+ const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+ // A periodic cubic B-spline keeps velocity AND curvature continuous
+ // through both banks. The depth coordinate controls the apparent size.
  const controls=[
-  [905,204,1],[700,146,.97],[466,110,.72],[246,177,.45],
-  [157,374,.08],[248,555,-.52],[552,580,-1],[920,544,-.9],
-  [1117,517,-.53],[1277,403,0],[1245,246,.55],[1093,177,.86]
+  [915,190,1],[690,136,1.07],[461,90,.78],[210,138,.48],
+  [99,375,.02],[177,597,-.57],[527,675,-1],[915,625,-1],
+  [1158,562,-.57],[1318,418,-.06],[1264,174,.51],[1102,162,.90]
  ];
- // Resample by length so adjacent vertebrae stay together in tight bends.
  const spine=[];
  const point=i=>controls[(i+controls.length)%controls.length];
  for(let i=0;i<controls.length;i++){
   const a=point(i-1), b=point(i), c=point(i+1), d=point(i+2);
-  for(let n=0;n<160;n++){
-   const u=n/160;
-   spine.push(b.map((v,k)=>v+.5*u*(c[k]-a[k]+u*(2*a[k]-5*v+4*c[k]-d[k]+u*(3*(v-c[k])+d[k]-a[k])))));
+  for(let n=0;n<120;n++){
+   const u=n/120,v=1-u;
+   spine.push(b.map((p,k)=>(a[k]*v**3+p*(4-6*u*u+3*u**3)+
+    c[k]*(4-6*v*v+3*v**3)+d[k]*u**3)/6));
   }
  }
  const path=[];
@@ -243,12 +246,8 @@ function makeDragon(g,image,surface,random){
   }
   g.restore();
  }
- function face(t,p,a,size){
-  // Foreshorten the swept horns as the dragon banks away. Keep the
-  // muzzle and the first neck joint in view through the upper corner.
-  const turn=clamp((735-p.x)/325)*clamp((407-p.y)/143);
-  g.save();g.translate(p.x,p.y);g.rotate(a*(1-.34*turn));
-  g.scale(size*(1-.29*turn),size*(1-.20*turn));
+ function face(t,p,a,sx,sy){
+  g.save();g.translate(p.x,p.y);g.rotate(a);g.scale(sx,sy);
   g.translate(-883,-204);
   const wave=17*sin(2.3*t);
   function filament(path,width){
@@ -259,10 +258,6 @@ function makeDragon(g,image,surface,random){
   filament('M777 242C673 271 629 '+(178+wave)+' 725 158S841 20 999 '+(99+wave),4);
   filament('M772 246C680 237 707 '+(145+wave)+' 797 151S839 25 981 '+(92-wave),2.6);
   filament('M846 260C984 292 1167 '+(310+wave)+' 968 321S832 '+(408+wave)+' 835 399',3.6);
-  for(let i=0;i<8;i++){
-   const y=161+i*10,tip=1342-i*18;
-   filament('M1063 '+y+'Q1183 '+(y-92+wave)+' '+tip+' '+(y-58+sin(i*.73+t*3)*56),2.2-i*.14);
-  }
   g.drawImage(head,738,0);
   // Tapered silver guard hairs link the cheek to the moving mane.
   for(let n=0;n<8;n++){
@@ -281,38 +276,82 @@ function makeDragon(g,image,surface,random){
   g.fillStyle='#45121a';g.fill(new Path2D('M883 198L886 197L885 206Z'));
   g.restore();
  }
+ // Follow the crest as the dragon banks. The roots are attached to the
+ // cheek, while the free ends trail the spine instead of the skull.
+ function mane(joints,t){
+  for(let i=0;i<15;i++){
+   const root=joints[0],mid=joints[4],bend=joints[6],tip=joints[8+i%5];
+   const side=i<8?-1:1,h=side*(.49+.06*(i%8));
+   const lag=sin(t*2.6-.51*i);
+   const x=root.x+root.nx*h,y=root.y+root.ny*h;
+   const end=side*(1.1+.21*lag+.08*(i%6));
+   const u=h*1.58,v=h*(1.7+.28*lag);
+   const tx=tip.x+tip.nx*end,ty=tip.y+tip.ny*end;
+   g.beginPath();g.moveTo(x,y);
+   g.bezierCurveTo(mid.x+mid.nx*u,mid.y+mid.ny*u,bend.x+bend.nx*v,bend.y+bend.ny*v,tx,ty);
+   g.bezierCurveTo(bend.x+bend.nx*(v+.015),bend.y+bend.ny*(v+.015),
+    mid.x+mid.nx*(u+.12),mid.y+mid.ny*(u+.12),x,y);
+   g.fillStyle=i%4===1?'#c99cea':'#452456';g.fill();
+   g.strokeStyle=i%4===2?'#cd9ce9bb':'#9668bf88';g.lineWidth=.87;g.stroke();
+  }
+ }
  return t=>{
   const phase=t*tau/14;
-  const travel=(phase-.60*sin(phase)+.07*sin(phase*2))*path.length/tau;
-  const joints=[];
-  // Spacing varies with perspective and diameter, while the attached
-  // brush strokes keep a stable index from frame to frame.
-  const count=fins.length;
+  // Glide across the front and pick up speed on the hidden side.
+  const travel=(phase-.32*sin(phase)+.025*sin(phase*2))*path.length/tau;
+  const nose=at(travel),ahead=at(travel+145),behind=at(travel-100);
+  // A small amount of lead lets the nose round the bend before the
+  // shoulder. Shorten the horns smoothly as the head turns in depth.
+  const facing=atan2(behind.y-ahead.y,behind.x-ahead.x);
+  const turn=smooth((765-nose.x)/362)*smooth((405-nose.y)/196);
+  const bank=smooth((nose.x-1015)/250);
+  let heading=facing-(.19+.10*turn)*sin(facing)+.026*sin(1.79*t);
+  const size=.63+.39*smooth((nose.z+.12)/1.12);
+  const sx=size*(1-.27*turn-.19*bank),sy=size*(1-.23*turn-.10*bank);
+  nose.y+=5.8*sin(1.42*t);
+  // Keep the horn tips within the upper arc. Ease the pitch before
+  // reaching the edge instead of clipping or abruptly scaling the head.
+  if(nose.y<270){
+   const length=hypot(369*sx,184*sy);
+   const limit=atan2(184*sy,369*sx)-Math.asin(clamp((nose.y+18)/length));
+   const correction=limit-heading;
+   heading+=.5*smooth((270-nose.y)/85)*(correction+hypot(correction,.053));
+  }
+  heading+=.31*bank*smooth((466-nose.y)/191);
+  const joints=[],count=fins.length;
   for(let i=0;i<count;i++){
-   const u=i/(count-1),r=u*(1.45-.45*u);
-   const s=travel-91-1660*r,p=at(s);
+   const u=i/(count-1),r=u*(1.36-.36*u);
+   const dist=53+1640*r,s=travel-dist,p=at(s);
    const before=at(s-22),after=at(s+22);
    const a=atan2(before.y-after.y,before.x-after.x);
-   const wave=sin(15*r-4*phase)+.29*sin(25*r-6*phase);
-   const bend=wave*(9+32*sin(Math.PI*r))+r**4*76*cos(14*r-3*phase);
-   const profile=(.64+.41*sin(Math.PI*Math.min(1,r*1.65+.10)))*(1-r**3);
-   const radius=76*profile*(.78+.22*p.z)*(1+.055*sin(9*r-3*phase));
-   joints.push({x:p.x-sin(a)*bend,y:p.y+cos(a)*bend,near:p.z>=0,r:radius});
+   const wave=sin(11.7*r-3*phase)+.19*sin(21*r-5*phase);
+   const bend=wave*(9+25*sin(Math.PI*r))+r**4*40*cos(13*r-3*phase);
+   const profile=(.66+.39*sin(Math.PI*Math.min(1,r*1.55+.08)))*(1-r**3);
+   const radius=76*profile*(.78+.22*p.z)*(1+.027*sin(9*r-3*phase));
+   // Blend the first few vertebrae from the skull's tangent onto the
+   // flight path. The first joint stays tucked behind the cheek.
+   const free=smooth((dist-48)/239),neck=dist*(.71+.19*sx);
+   joints.push({
+    x:mix(nose.x+cos(heading)*neck,p.x-sin(a)*bend,free),
+    y:mix(nose.y+sin(heading)*neck,p.y+cos(a)*bend,free),
+    near:p.z>=0,r:mix(54*sy,radius,free)
+   });
   }
   for(let i=0;i<count;i++){
    const j=joints[i],a=joints[Math.max(0,i-1)],b=joints[Math.min(count-1,i+1)];
    j.angle=atan2(b.y-a.y,b.x-a.x);
    j.nx=-sin(j.angle)*j.r;j.ny=cos(j.angle)*j.r;
   }
-  const nose=at(travel),ahead=at(travel+75),neck=joints[2];
-  const heading=atan2(neck.y-ahead.y,neck.x-ahead.x);
   g.save();
   g.translate(45,31);g.scale(.935,.935);
   g.drawImage(rim,73,-121,1240,1120);
   for(const near of [false,true]){
    if(near)g.drawImage(disc,213,7,960,864);
    body(joints,near,t);
-   if((nose.z>=0)===near)face(t,nose,heading+.035*sin(2*t),.61+.44*Math.max(0,nose.z));
+   if((nose.z>=0)===near){
+    mane(joints,t);
+    face(t,nose,heading,sx,sy);
+   }
   }
   g.restore();
  };

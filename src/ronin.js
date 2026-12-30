@@ -1,5 +1,4 @@
-// Draw only the scarf over the original rooftop portrait. The close-up
-// has separate ink layers for the hat, sword and shoulder.
+// Composite the figure and fabric in the coordinates of the two prints.
 function makeRonin(image, rooftop){
  const W=rooftop?2172:1536, H=rooftop?724:1024;
  const screen=document.createElement('canvas');
@@ -26,33 +25,45 @@ function makeRonin(image, rooftop){
   g.save();g.translate(px+dx,py+dy);g.rotate(angle);
   g.drawImage(p.ink,p.x-px,p.y-py);g.restore();
  }
- // Recess the sky behind the loose end without touching the silhouette.
  function backdrop(){
   const bg=surface(W,H), b=bg.getContext('2d');
+  if(rooftop)return makeRooftop(g,image,bg,surface,silk);
+  b.fillStyle='black';b.fillRect(0,0,W,H);
+  // Brushwork below the shoulder remains in front of the sky.
+  b.clip(new Path2D('M0 330H60L60 340L10 478L202 506L191 610L133 700L110 918L57 1024H0Z M257 1024L636 810L775 786L896 914L967 876L1060 846L1148 931L1249 874L1290 952L1320 852L1384 839L1504 756L1536 771V1024Z'));
   b.drawImage(image,0,0);
-  if(!rooftop){
-   b.fillStyle='black';b.fillRect(0,0,W,H);
-   // Keep the outer brushwork around the shoulder and the lower border.
-   b.save();
-   b.clip(new Path2D('M0 330H60L60 340L10 478L202 506L191 610L133 700L110 918L57 1024H0Z M257 1024L636 810L775 786L896 914L967 876L1060 846L1148 931L1384 839L1504 756L1536 771V1024Z'));
-   b.drawImage(image,0,0);b.restore();
-  }else{
-   const clouds=surface(W,H), sky=clouds.getContext('2d');
-   const haze=b.createLinearGradient(0,155,0,415);
-   haze.addColorStop(0,'#57486e');haze.addColorStop(.5,'#605080');haze.addColorStop(1,'#9883b6');
-   sky.fillStyle=haze;sky.fillRect(1500,95,695,380);
-   sky.globalAlpha=.38;sky.drawImage(image,936,366,441,211,1500,95,695,380);
-   sky.globalAlpha=1;sky.globalCompositeOperation='destination-in';
-   sky.filter='blur(13px)';
-   sky.fill(new Path2D('M1580 227L1650 208L1710 168L1810 166L1941 200L1985 228L2122 183L2229 192V422L1840 438L1655 382L1606 344Z'));
-   b.drawImage(clouds,0,0);
-   const shade=b.createRadialGradient(2110,263,30,2110,263,343);
-   shade.addColorStop(0,'#060412');shade.addColorStop(.38,'#09071aec');shade.addColorStop(.72,'#150e32a3');shade.addColorStop(1,'#0b071c00');
-   b.fillStyle=shade;b.fillRect(1760,0,412,615);
-  }
-  return bg;
+  return ()=>g.drawImage(bg,0,0);
  }
- const silk='M1582 231Q1638 271 1680 209Q1732 173 1786 186L1760 197L1812 223Q1897 213 1921 258L1890 243Q1932 288 1982 259Q2092 198 2172 240V330Q2131 296 2087 285L2110 312L2055 321L2022 343L2058 373L2073 387Q2014 396 1976 388Q1889 424 1825 395L1764 358L1681 367L1597 322L1582 290Z';
+ // The wind starts a little past the knot. Follow both sides of each
+ // torn thread so the slits between them show the moving scene behind.
+ const silk=`M1580 229Q1594 227 1598 240Q1615 246 1633 247
+  C1666 242 1671 217 1703 204Q1741 185 1759 184L1772 187L1759 188L1787 199
+  Q1763 196 1737 210L1753 207Q1777 217 1810 226
+  C1856 222 1886 216 1916 251L1894 237Q1913 270 1944 274
+  C1999 269 2045 216 2106 232L2147 243L2121 241L2141 253L2172 259
+  V323L2153 306L2155 312Q2123 304 2092 314L2098 311L2083 326
+  Q2053 314 2030 324L2012 341L2027 341L2018 346L2038 357L2020 356
+  Q2023 375 2060 386L2010 389L2021 398L1998 394L2004 398L1974 381
+  Q1948 382 1930 395L1956 392Q1918 403 1882 389L1858 389L1875 398
+  L1846 396L1858 402Q1820 400 1788 365Q1760 349 1723 355
+  L1748 355L1717 357L1701 361L1718 362Q1664 362 1615 320L1580 281Z`;
+ const ribbon=`M504 463Q580 461 637 482L645 500L665 510L676 528
+  Q708 547 749 570L789 579C895 555 1001 516 1071 555L1061 556
+  Q1087 576 1105 572Q1167 560 1200 538Q1230 518 1265 512L1245 525
+  Q1314 501 1355 495L1337 503C1423 477 1453 484 1502 522
+  Q1441 462 1391 517L1399 514Q1339 521 1341 553Q1390 548 1454 582
+  L1407 574Q1386 586 1444 603L1436 594Q1504 629 1515 707L1506 725L1510 699
+  Q1486 653 1433 655L1442 660Q1379 595 1327 600L1345 594
+  C1290 597 1306 647 1234 656L1268 652L1252 664L1299 642
+  L1282 661Q1209 675 1275 723Q1199 698 1179 679L1146 668
+  Q1089 655 1041 642L1023 631Q969 627 908 622L883 631L839 624L784 622
+  Q700 636 657 593L584 550L504 515Z`;
+ const streamer=`M649 581Q745 623 806 640C891 655 960 686 1023 715
+  Q1128 726 1168 751L1208 779L1142 764Q1166 776 1210 791
+  Q1260 803 1286 831L1257 823Q1301 880 1285 916L1284 886
+  Q1249 847 1221 849L1199 823L1126 793L1107 803L1137 822
+  L1100 830L1083 836Q1016 791 972 841L988 835L947 847L927 833L939 844
+  L889 793L829 756L803 724L763 683L710 641Z`;
  // The same wind field positions the ink, the hit area and each released
  // fragment. The collar is pinned and the two loose tails lag one another.
  const hems=[],duration=3.85;
@@ -64,7 +75,8 @@ function makeRonin(image, rooftop){
   const step=rooftop?4:5,cell=rooftop?7:9;
   const strips=Math.ceil(w/step);
   const lift=new Float32Array(strips+1),fold=new Float32Array(strips+1);
-  const scale=rooftop ? 1 : .96;
+  const along=new Float32Array(strips+1);
+  const pin=rooftop?48:Math.max(0,699-x);
   const pointTest=surface(1,1).getContext('2d');
   const mask=surface(w,h).getContext('2d',{willReadFrequently:true});
   mask.translate(-x,-y);mask.fill(shape);
@@ -72,7 +84,7 @@ function makeRonin(image, rooftop){
   // Precompute an irregular release order. No pixels are removed at rest.
   const pieces=[];
   for(let row=0;row<h;row+=cell){
-   const start=root+.055*sin(row*.072)+.023*sin(row*.37);
+   const start=root+.029*sin(row*.072)+.013*sin(row*.37);
    for(let col=Math.floor(w*start);col<w;col+=cell){
     const u=(col+cell/2)/w;
     // Include even those tiles that only touch a thread at the corner.
@@ -91,16 +103,16 @@ function makeRonin(image, rooftop){
    }
   }
   hems.push((px,py,tolerance)=>{
-   const local=(px-x)/scale,i=Math.floor(local/step);
-   if(i<0||i>=strips)return false;
+   if(px<x||px>=x+along[strips])return false;
+   let i=0;
+   while(i<strips-1&&x+along[i+1]<px)i++;
+   const local=i*step+(px-x-along[i]);
    const qy=y+h/2+(py-y-h/2-lift[i])/fold[i];
    pointTest.lineWidth=tolerance*2;
    return pointTest.isPointInPath(shape,x+local,qy)||pointTest.isPointInStroke(shape,x+local,qy);
   });
   function fray(){
-   c.globalCompositeOperation='copy';
-   c.drawImage(ink,0,0);
-   c.globalCompositeOperation='destination-out';
+   c.globalCompositeOperation='destination-out';c.fillStyle='#000';
    for(const f of pieces){
     if(elapsed<=f.start||elapsed>=f.returnAt+.44)continue;
     c.globalAlpha=smooth((elapsed-f.start)/.13)*(1-smooth((elapsed-f.returnAt)/.44));
@@ -114,7 +126,7 @@ function makeRonin(image, rooftop){
     const age=(elapsed-f.start)/f.duration;
     if(age<=0||age>=1)continue;
     const u=age*(.21+.79*age),k=1-u,arc=sin(u*Math.PI);
-    const sx=x+f.col*scale,sy=y+lift[f.i]+h*.5+(f.row-h*.5)*fold[f.i];
+    const sx=x+along[f.i]+f.col%step,sy=y+lift[f.i]+h*.5+(f.row-h*.5)*fold[f.i];
     const vx=Math.max(sinkX,sx+130);
     const swirl=arc*(k*(f.spread+32*sin(f.twist+time*1.6+u*5))+45*sin(time*2-u*5+phase));
     const px=sx+(vx-sx)*u,py=vy+(sy-vy)*k*k+swirl;
@@ -136,24 +148,43 @@ function makeRonin(image, rooftop){
    }
    g.globalAlpha=1;
   }
-  return (time,dy,pull)=>{
+  return (time,pull)=>{
    const active=elapsed<duration;
+   c.globalCompositeOperation='copy';c.drawImage(ink,0,0);
    if(active)fray();
-   const gust=.85+.18*sin(1.7*time)+.28*pull;
+   const gust=.84+.14*sin(1.64*time)+.25*pull;
+   const light=c.createLinearGradient(0,0,w,0);
    for(let i=0;i<=strips;i++){
-    const u=i/strips, a=7.2*u-3.64*time+phase;
-    const wave=sin(a)+.34*sin(13*u-5.2*time+phase)+.24*cos(4*u-1.9*time);
-    lift[i]=dy*(1-u)+amplitude*u*gust*wave;
-    fold[i]=1+u*(.095*cos(a)+.05*sin(11*u-4*time));
+    const col=Math.min(i*step,w);
+    const u=clamp((col-pin)/(w-pin)), soft=u*u*(2-u);
+    // Wind travels from the tied end to the free edge. The heavier
+    // folds trail the gust and fine ripples run along the tips.
+    const a=7.4*u-time*3.34+phase+.32*sin(1.33*time-2*u);
+    const b=13.6*u-time*4.71+phase;
+    const wave=sin(a)+.29*sin(b)+.18*cos(3.5*u-1.83*time+phase);
+    lift[i]=amplitude*soft*gust*wave;
+    fold[i]=1+soft*(.078*cos(a)+.042*sin(b));
+    // Shorten the projection of pitched fabric to conserve its length.
+    const rise=i?lift[i]-lift[i-1]:0;
+    const span=col-step*(i-1);
+    along[i]=i?along[i-1]+Math.sqrt(Math.max(.56*span*span,span*span-rise*rise)):0;
+    if(i%5===0||i===strips){
+     const d=soft*(cos(a+.34)+.39*cos(b));
+     light.addColorStop(col/w,d>0?'rgba(206,150,255,'+.075*d+')':'rgba(9,0,26,'+(-.14*d)+')');
+    }
    }
-   g.save();g.translate(x,y+h/2);g.scale(scale,1);
-   const material=active?sheet:ink;
-   // Match the tangent at the boundary of neighboring strips. This avoids
-   // stair steps along the fabric edge on the steep side of each ripple.
+   if(rooftop){
+    const extent=(w-pin+2)/(along[strips]-pin);
+    for(let i=1;i<=strips;i++)if(along[i]>pin)along[i]=pin+(along[i]-pin)*extent;
+   }
+   c.globalCompositeOperation='source-atop';c.fillStyle=light;c.fillRect(0,0,w,h);
+   g.save();g.translate(x,y+h/2);
    for(let i=0;i<strips;i++){
     const col=i*step,width=Math.min(step,w-col);
-    g.save();g.transform(1,(lift[i+1]-lift[i])/width,0,fold[i],col,lift[i]);
-    g.drawImage(material,col,0,width,h,0,-h/2,width+1.05,h);g.restore();
+    const dx=(along[i+1]-along[i])/width;
+    g.save();g.transform(dx,(lift[i+1]-lift[i])/width,0,fold[i],along[i],lift[i]);
+    // Overdraw one matching texel to close subpixel seams.
+    g.drawImage(sheet,col,0,width+1,h,0,-h/2,width+1,h);g.restore();
    }
    g.restore();
    if(active)scatter(time);
@@ -164,8 +195,8 @@ function makeRonin(image, rooftop){
   const body=piece(100,429,747,595,'M133 1024L142 933L201 837L164 839L210 755L162 774L173 744L262 579Q243 545 315 525Q384 425 475 436Q641 428 679 526L721 588L824 802L814 809L838 887L688 867L582 946L457 986L446 1024Z');
   const arm=piece(113,492,410,532,'M123 1024L145 926L200 838L167 845L209 755L162 774L170 747L262 574Q271 517 410 500L493 533L521 692L459 775L393 886L271 1024Z');
   const sword=piece(661,332,140,246,'M663 553L689 512Q644 476 706 472L758 342Q774 330 795 355L747 487Q798 537 744 533L736 567Z');
-  const upper=cloth(piece(502,455,1020,295,'M503 493Q587 454 663 506L754 569L798 580Q1001 509 1100 574C1205 579 1306 421 1503 521Q1425 457 1333 549L1453 580L1392 579Q1506 606 1515 719L1459 655L1409 634L1330 590L1234 640L1314 628L1240 681L1278 727L1129 663L1017 635L915 626L886 658L738 639L596 552Z'),43,0,.205);
-  const lower=cloth(piece(650,586,663,340,'M658 595Q793 638 904 665Q1093 742 1200 771L1144 776L1284 831L1251 825L1293 912L1220 850L1189 799L1131 796L1091 833L991 818L950 849L833 773L773 701Z'),46,1.2,.095);
+  const upper=cloth(piece(500,441,1025,300,ribbon),44,0,.256);
+  const lower=cloth(piece(644,570,666,366,streamer),45,.86,.117);
   return (t,pull)=>{
    const a=t*tau/5.6, tilt=sin(a), rise=4*cos(a+.38), roll=sin(a-.52);
    g.save();g.translate(4*tilt,rise);
@@ -173,12 +204,11 @@ function makeRonin(image, rooftop){
    paint(head,403,462,.013*roll,-5*roll,3*cos(2*a-.4));
    paint(body,394,880,.012*tilt);
    paint(arm,397,565,-.019*roll,4*tilt,4*sin(a));
-   lower(t,-rise,pull);upper(t,-rise*.55,pull);g.restore();
+   lower(t,pull);upper(t,pull);g.restore();
   };
  }
  function banner(){
-  const scarf=cloth(piece(1560,160,612,265,silk),32,0,.055);
-  return (t,pull)=>scarf(t,0,pull);
+  return cloth(piece(1560,160,612,265,silk),31,0,.14);
  }
  let bg,actor,dragon,last=-1,wind=-5,flight=0;
  const host=image.parentElement;
@@ -211,7 +241,7 @@ function makeRonin(image, rooftop){
   }
  });
  return t=>{
-  if(!image.naturalWidth||!image.complete||t-last<1/35)return;
+  if(!image.naturalWidth||!image.complete||t-last<1/65)return;
   const box=(bg?screen:image).getBoundingClientRect();
   if(!box.width||box.bottom<0||box.top>innerHeight)return;
   if(!bg){
@@ -230,7 +260,7 @@ function makeRonin(image, rooftop){
   const crop=Math.max(0,W-H*box.width/box.height);
   sinkX=rooftop?W-26-crop*(mobile.matches ? .1 : .5):1490;
   const pull=.32+.28*sin(flight*1.5)+Math.exp(-1.6*(flight-wind))*sin(3*(flight-wind));
-  g.drawImage(bg,0,0);
+  bg(flight,pull);
   if(dragon)dragon(flight);
   actor(flight,pull);
  };
