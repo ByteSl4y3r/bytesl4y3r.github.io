@@ -21,7 +21,32 @@ function makeRooftop(g,image,sky,surface,silk){
   layer.save();layer.globalCompositeOperation='destination-in';
   layer.filter='blur('+blur+'px)';layer.drawImage(mask,0,0);layer.restore();
  }
- matte(c,new Path2D(silk),5,14);
+ // The dragon doubles back behind the loose silk. Use the exposed
+ // upper arch as a matching strip of armor around the hidden bend.
+ const bend=surface(W,H),scales=bend.getContext('2d');
+ scales.save();
+ scales.translate(1962,244);scales.rotate(Math.PI*.59);scales.scale(1.06,1.21);
+ scales.translate(-1796,-149);
+ scales.drawImage(image,1720,0,302,192,1720,0,302,192);
+ const fade=scales.createLinearGradient(0,154,0,191);
+ fade.addColorStop(0,'#000');fade.addColorStop(1,'#0000');
+ scales.globalCompositeOperation='destination-in';scales.fillStyle=fade;
+ scales.fillRect(1720,0,302,193);
+ scales.restore();
+ // Carry the ragged outer crest past the top of the source print.
+ const fringe=surface(W,H),hairline=fringe.getContext('2d');
+ hairline.save();hairline.translate(2104,253);hairline.rotate(.5);
+ hairline.drawImage(image,2016,78,104,102,-103,-58,190,172);
+ hairline.restore();
+ matte(hairline,new Path2D('M2077 221L2146 200L2194 310L2148 374L2053 312Z'),9,0);
+ scales.drawImage(fringe,0,0);
+ const mist=scales.createLinearGradient(0,212,0,402);
+ mist.addColorStop(0,'#20102f00');mist.addColorStop(.35,'#73608922');mist.addColorStop(1,'#9084ad8c');
+ scales.globalCompositeOperation='source-atop';
+ scales.fillStyle=mist;scales.fillRect(1810,210,362,226);
+ matte(scales,new Path2D('M1948 226Q1987 206 2023 199L2132 178L2210 230V371L2040 409L1907 443L1811 402Q1910 359 1948 226Z'),8,0);
+ c.drawImage(bend,0,0);
+ matte(c,new Path2D(silk),4,11);
  const anchor=c.createLinearGradient(1598,0,1623,0);
  anchor.addColorStop(0,'#0000');anchor.addColorStop(1,'#000');
  c.globalCompositeOperation='destination-in';c.fillStyle=anchor;c.fillRect(0,0,W,H);

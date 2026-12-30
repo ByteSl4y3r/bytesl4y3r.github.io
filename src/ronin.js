@@ -261,7 +261,7 @@ function makeRonin(image, rooftop){
   sinkX=rooftop?W-26-crop*(mobile.matches ? .1 : .5):1490;
   const pull=.32+.28*sin(flight*1.5)+Math.exp(-1.6*(flight-wind))*sin(3*(flight-wind));
   bg(flight,pull);
-  if(dragon)dragon(flight);
+  if(dragon)dragon(flight,elapsed);
   actor(flight,pull);
  };
 }
