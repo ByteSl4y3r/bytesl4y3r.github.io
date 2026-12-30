@@ -218,18 +218,19 @@ article code{font:500 14px/1.75 Plex,monospace;font-variant-ligatures:none;tab-s
 #copy-status{position:fixed;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:50;pointer-events:none;font:600 14px/1.5 var(--ui);text-align:center;width:max-content;max-width:90%}
 #copy-status:not(:empty):not(.quiet){background:#252334;color:white;border:1px solid #514965;border-radius:9px;padding:10px 17px;box-shadow:0 5px 20px #0005}
 #copy-status.quiet{clip-path:inset(50%)}
-code :is(.comment,.prolog,.doctype,.cdata){color:#a1a3ba}
-code .punctuation{color:#bab8ce}
-code :is(.keyword,.tag,.operator,.important){color:#ff91a7}
-code :is(.property,.attr-name,.namespace,.class-name,.builtin){color:#83d5ff}
-code :is(.string,.char,.selector,.attr-value,.url,.regex){color:#97e5be}
-code :is(.number,.boolean,.constant,.escape,.http-version){color:#ffbf80}
-code .datetime{color:#86d6ff}
-code :is(.function,.variable,.symbol,.entity){color:#d6acff}
-code .method{color:#ff91a7}
+/* TOKEN_COLORS */
 @media(max-width:600px){
  .snippet pre{padding:13px 14px}
  .snippet-bar{padding-left:14px}
  .snippet-bar button{min-height:42px}
  article code{font-size:13px}
 }
+article details{margin:0 0 22px;padding:14px 18px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+article summary{cursor:pointer;font-weight:650;color:var(--accent)}
+article details[open] summary{margin-bottom:12px}
+article details>:last-child{margin-bottom:0}
+article table{display:block;max-width:100%;overflow:auto;margin:16px 0;border-collapse:collapse}
+article th,article td{padding:9px 13px;border:1px solid #383744;line-height:1.55;vertical-align:top;min-width:6em;overflow-wrap:break-word}
+article th{background:#231c31;color:#e2cfff;text-align:left}
+article tbody tr:nth-child(odd){background:#14141d}
+article table [align=center]{text-align:center}article table [align=right]{text-align:right}

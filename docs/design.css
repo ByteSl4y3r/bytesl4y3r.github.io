@@ -233,3 +233,12 @@ code .method{color:#ff91a7}
  .snippet-bar button{min-height:42px}
  article code{font-size:13px}
 }
+article details{margin:0 0 22px;padding:14px 18px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+article summary{cursor:pointer;font-weight:650;color:var(--accent)}
+article details[open] summary{margin-bottom:12px}
+article details>:last-child{margin-bottom:0}
+article table{display:block;max-width:100%;overflow:auto;margin:16px 0;border-collapse:collapse}
+article th,article td{padding:9px 13px;border:1px solid #383744;line-height:1.55;vertical-align:top;min-width:6em;overflow-wrap:break-word}
+article th{background:#231c31;color:#e2cfff;text-align:left}
+article tbody tr:nth-child(odd){background:#14141d}
+article table [align=center]{text-align:center}article table [align=right]{text-align:right}

@@ -2,15 +2,26 @@
   "name": "byteslayer-site",
   "private": true,
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "studio": "node studio/server.mjs",
+    "test": "node --test studio/*.test.mjs"
   },
   "devDependencies": {
-    "marked": "18.4.5",
-    "lucide": "1.96.0",
-    "@fontsource-variable/manrope": "6.0.0",
     "@fontsource-variable/figtree": "6.0.0",
+    "@fontsource-variable/manrope": "6.0.0",
     "@fontsource-variable/space-grotesk": "6.0.1",
     "@fontsource/ibm-plex-mono": "6.0.1",
-    "prismjs": "1.30.0"
+    "@tiptap/core": "3.35.3",
+    "@tiptap/extension-image": "3.35.3",
+    "@tiptap/extension-table": "3.35.3",
+    "@tiptap/markdown": "3.35.3",
+    "@tiptap/starter-kit": "3.35.3",
+    "esbuild": "0.28.2",
+    "lucide": "1.96.0",
+    "marked": "18.4.5",
+    "prismjs": "1.30.0",
+    "sanitize-html": "2.19.0",
+    "sharp": "0.34.5",
+    "yaml": "2.9.1"
   }
 }

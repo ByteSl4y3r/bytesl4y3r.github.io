@@ -52,25 +52,52 @@ for(const [id,[title,grammar]] of Object.entries(extra)){
  formats.set(id,{id,title,grammar});
 }
 
-function highlight(text,{id,grammar}){
+function formatFor(text,lang='',inline=false){
+ let name=(lang||'').trim().split(/\s+/)[0].toLowerCase();
+ const value=text.trim();
+ if(!name||name==='import'){
+  if(/^(?:tcp|http)\.\w+/.test(value))name='wireshark';
+  else if(/^(?:HK[A-Z]+\\)/i.test(value))name='registry';
+  else if(!inline&&/^(?:#!.*\bpython|(?:from\s+\S+\s+)?import\s+[\w.]+|def\s+\w+\()/.test(value))name='python';
+  else if(!inline&&/^(?:#!.*\b(?:ba)?sh|(?:ls|cd|cat|echo|grep|find|pwd|head|tail|python3?)\b|\/\S+\s+[-\w])/.test(value))name='bash';
+  else if(/^(?:[a-z]:[\\/]|\\\\|\/|(?:~|\.{1,2}|[\w.-]+)[\\/])/i.test(value))name='path';
+  else if(/^(?:\$\w+|\[[\w.]+\]::)/.test(value))name='powershell';
+ }
+ return formats.get(name)||{id:'plain',title:'Plain text'};
+}
+for(const alias of ['filepath','file-path','paths'])formats.set(alias,formats.get('path'));
+
+function language({id,grammar}){
  if(!grammar&&!Prism.languages[id])loadLanguages(id);
- return Prism.highlight(text,grammar||Prism.languages[id],id);
+ return grammar||Prism.languages[id];
+}
+
+// Offsets are UTF-16 positions shared by Prism and ProseMirror. Decoration
+// spans never enter the saved Markdown or interfere with the caret.
+export function syntaxRanges({text,lang,inline}){
+ const format=formatFor(text,lang,inline);
+ const ranges=[];
+ let pos=0;
+ function visit(token,classes=[]){
+  if(typeof token==='string'){
+   if(classes.length&&token.length)ranges.push([pos,pos+token.length,classes.join(' ')]);
+   pos+=token.length;
+  }else if(Array.isArray(token))token.forEach(part=>visit(part,classes));
+  else visit(token.content,[...classes,token.type,...[token.alias||[]].flat()]);
+ }
+ visit(Prism.tokenize(text,language(format)));
+ return {title:format.title,id:format.id,ranges};
 }
 
 export const codeRenderer={
- code({text,lang=''}){
-  const name=lang.split(/\s+/)[0].toLowerCase();
-  const format=formats.get(name)||{id:'plain',title:'Plain text'};
+ code({text,lang}){
+  const format=formatFor(text,lang);
   return '<pre data-language="'+format.title+'"><code class="language-'+format.id+'">'+
-   highlight(text,format)+'</code></pre>\n';
+   Prism.highlight(text,language(format),format.id)+'</code></pre>\n';
  },
  codespan({text}){
-  // Only classify recognizable inline syntax. Ordinary names stay literal.
-  let type;
-  if(/^(?:tcp|http)\.\w+/.test(text))type='wireshark';
-  else if(/^(?:[A-Z]:\\|HK[A-Z]+\\|\/)/.test(text))type='path';
-  else if(/^(?:\$\w+|\[[\w.]+\]::)/.test(text))type='powershell';
-  if(!type)return false;
-  return '<code>'+highlight(text,formats.get(type))+'</code>';
+  const format=formatFor(text,'',true);
+  if(format.id==='plain')return false;
+  return '<code>'+Prism.highlight(text,language(format),format.id)+'</code>';
  }
 };

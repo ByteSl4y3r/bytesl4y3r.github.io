@@ -1,42 +1,6 @@
 const posts=[{"slug":"xlmrat","title":"XLMRat","source":"CyberDefenders","topic":"Network Forensics","date":"13 Jun 2026","keys":"PCAP, Wireshark, PowerShell, malware","url":"https://medium.com/@amrk5204/xlmrat-lab-writeup-cyberdefenders-3dbcfd60264b","minutes":3},{"slug":"watchmans-residue","title":"The Watchman’s Residue","source":"Holmes CTF","topic":"DFIR","date":"28 Sep 2025","keys":"Windows, logs, registry, digital forensics","url":"https://medium.com/@amrk5204/holmes-ctf-2025-the-watchmans-residue-b1f534616c15","minutes":8},{"slug":"victoris-osint","title":"Victoris 4.0 Finals","source":"IEEE Victoris","topic":"OSINT","date":"26 Sep 2025","keys":"Domains, attribution, public records","url":"https://medium.com/@amrk5204/ieee-victoris-4-0-ctf-2025-finals-osint-challenges-bb611d468602","minutes":5},{"slug":"silent-breach","title":"Silent Breach","source":"CyberDefenders","topic":"Endpoint Forensics","date":"20 Jul 2025","keys":"Windows, browser history, FTK Imager","url":"https://medium.com/@amrk5204/silent-breach-lab-writeup-2aecb6761464","minutes":6},{"slug":"webstrike","title":"WebStrike","source":"CyberDefenders","topic":"Network Forensics","date":"15 Jun 2025","keys":"HTTP, Snort, Wireshark, packet capture","url":"https://medium.com/@amrk5204/webstrike-blue-team-lab-cyberdefenders-baae354a0eac","minutes":3}];
-const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
-let active,layout='grid';
-const byline=p=>`<div class="byline">${p.date}<i></i><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> ${p.minutes} min read</div>`;
-const card=p=>`<a class="card" href="#${p.slug}"><span class="cover">${$('#img-'+p.slug).innerHTML}</span><div class="details"><span class="origin">${p.source}<i></i>${p.topic}</span><div class="caption"><h3>${p.title}</h3><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></div>${byline(p)}</div></a>`;
-function draw(){
- $('#cards').innerHTML=posts.filter(p=>p.source!=='Blog'&&(!$('#topic').value||p.topic===$('#topic').value)).map(card).join('');
-}
-draw();$('#topic').onchange=draw;const blog=posts.filter(p=>p.source==='Blog');
-$('#blogrow').innerHTML=blog.map(card).join('');
-if(!blog.length){
- $('#blog').remove();$('#navigation a[href="#blog"]').remove();
-}
-for(const k of ['grid','list'])$('#'+k).onclick=()=>{
- layout=k;$('#cards').classList.toggle('rows',k==='list');
- for(const b of all('.layout button'))b.setAttribute('aria-pressed',b.id===k);
-};
-function menu(show){$('#navigation').classList.toggle('open',show);$('#toggle').setAttribute('aria-expanded',show)}
-$('#toggle').onclick=()=>menu(!$('#navigation').classList.contains('open'));
-$('#up').onclick=()=>scrollTo(0,0);
-const dialog=$('#search'),q=$('#q'),zoom=$('#zoom');
-function search(){
- const words=q.value.trim().toLowerCase().split(/\s+/);
- const results=posts.filter(p=>words.every(w=>[p.title,p.keys,p.topic,p.source,p.date,$('#post-'+p.slug).content.textContent].join(' ').toLowerCase().includes(w)));
- $('#results').innerHTML=results.map(p=>`<a class="result" href="#${p.slug}"><b>${p.title}</b><small>${p.topic}</small><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>`).join('')||'<div class="result">No matches. Try a topic or a tool name.</div>';
-}
-$('#find').onclick=()=>{menu(false);q.value='';search();dialog.showModal();q.focus()};q.oninput=search;
-for(const d of [dialog,zoom]){d.querySelector('.close').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d||e.target.closest('a'))d.close()})}
-document.addEventListener('keydown',e=>{
- if(dialog.open){
- let r=all('.result'),i=r.indexOf(document.activeElement);
- if(e.key==='Enter'&&e.target===q){r[0]?.click();return}
- if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();(e.key==='ArrowDown'?(r[i+1]||q):(i<0?r.at(-1):r[i-1]||q))?.focus()}return
- }
- if(e.key==='Escape')menu(false);
- if(!zoom.open&&(e.key==='/'||((e.ctrlKey||e.metaKey)&&e.key==='k'))){e.preventDefault();$('#find').click()}
-});
-const reader=$('#reader');
-const copyStatus=$('#copy-status');
+function snippetControls(document,icons){
+const copyStatus=document.querySelector('#copy-status');
 let statusTimer;
 async function writeClipboard(text){
  try{
@@ -57,7 +21,7 @@ async function writeClipboard(text){
 function bindCopy(button,code){
  let timer;
  button.addEventListener('click',async event=>{
-  const selection=getSelection();
+  const selection=document.getSelection();
   if(!code.closest('pre')&&event.detail&&!selection.isCollapsed&&selection.containsNode(code,true))return;
   const copied=await writeClipboard(code.textContent);
   if(!button.isConnected)return;
@@ -91,9 +55,9 @@ function setupCode(article){
   if(pre){
    const frame=document.createElement('div');
    frame.className='snippet';
-   frame.innerHTML='<div class="snippet-bar"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg><span></span>'+
-    '<button type="button" class="wrap-code" title="Wrap lines" aria-label="Wrap lines" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16-3 3 3 3"/><path d="M3 12h14.5a1 1 0 0 1 0 7H13"/><path d="M3 19h6"/><path d="M3 5h18"/></svg></button>'+
-    '<button type="button" class="copy-block"><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg> Copy</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Copied</span></button></div>';
+   frame.innerHTML='<div class="snippet-bar">'+icons.CodeXml+'<span></span>'+
+    '<button type="button" class="wrap-code" title="Wrap lines" aria-label="Wrap lines" aria-pressed="false" hidden>'+icons.WrapText+'</button>'+
+    '<button type="button" class="copy-block"><span>'+icons.Copy+' Copy</span><span>'+icons.Check+' Copied</span></button></div>';
    const label=pre.dataset.language||'Plain text';
    frame.querySelector('span').textContent=label;
    pre.replaceWith(frame);
@@ -116,6 +80,50 @@ function setupCode(article){
   }
  }
 }
+return {setupCode,codeSize,copyStatus};
+}
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+const escapeHTML=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+for(const name of new Set(posts.filter(p=>p.source!=='Blog').map(p=>p.topic))){
+ $('#topic').add(new Option(name,name));
+}
+let active,layout='grid';
+const byline=p=>`<div class="byline">${escapeHTML(p.date)}<i></i><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> ${p.minutes} min read</div>`;
+const card=p=>`<a class="card" href="#${p.slug}"><span class="cover">${$('#img-'+p.slug).innerHTML}</span><div class="details"><span class="origin">${escapeHTML(p.source)}<i></i>${escapeHTML(p.topic)}</span><div class="caption"><h3>${escapeHTML(p.title)}</h3><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></div>${byline(p)}</div></a>`;
+function draw(){
+ $('#cards').innerHTML=posts.filter(p=>p.source!=='Blog'&&(!$('#topic').value||p.topic===$('#topic').value)).map(card).join('');
+}
+draw();$('#topic').onchange=draw;const blog=posts.filter(p=>p.source==='Blog');
+$('#blogrow').innerHTML=blog.map(card).join('');
+if(!blog.length){
+ $('#blog').remove();$('#navigation a[href="#blog"]').remove();
+}
+for(const k of ['grid','list'])$('#'+k).onclick=()=>{
+ layout=k;$('#cards').classList.toggle('rows',k==='list');
+ for(const b of all('.layout button'))b.setAttribute('aria-pressed',b.id===k);
+};
+function menu(show){$('#navigation').classList.toggle('open',show);$('#toggle').setAttribute('aria-expanded',show)}
+$('#toggle').onclick=()=>menu(!$('#navigation').classList.contains('open'));
+$('#up').onclick=()=>scrollTo(0,0);
+const dialog=$('#search'),q=$('#q'),zoom=$('#zoom');
+function search(){
+ const words=q.value.trim().toLowerCase().split(/\s+/);
+ const results=posts.filter(p=>words.every(w=>[p.title,p.keys,p.topic,p.source,p.date,p.description,p.event,p.difficulty,$('#post-'+p.slug).content.textContent].join(' ').toLowerCase().includes(w)));
+ $('#results').innerHTML=results.map(p=>`<a class="result" href="#${p.slug}"><b>${escapeHTML(p.title)}</b><small>${escapeHTML(p.topic)}</small><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>`).join('')||'<div class="result">No matches. Try a topic or a tool name.</div>';
+}
+$('#find').onclick=()=>{menu(false);q.value='';search();dialog.showModal();q.focus()};q.oninput=search;
+for(const d of [dialog,zoom]){d.querySelector('.close').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d||e.target.closest('a'))d.close()})}
+document.addEventListener('keydown',e=>{
+ if(dialog.open){
+ let r=all('.result'),i=r.indexOf(document.activeElement);
+ if(e.key==='Enter'&&e.target===q){r[0]?.click();return}
+ if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();(e.key==='ArrowDown'?(r[i+1]||q):(i<0?r.at(-1):r[i-1]||q))?.focus()}return
+ }
+ if(e.key==='Escape')menu(false);
+ if(!zoom.open&&(e.key==='/'||((e.ctrlKey||e.metaKey)&&e.key==='k'))){e.preventDefault();$('#find').click()}
+});
+const reader=$('#reader');
+const {setupCode,codeSize,copyStatus}=snippetControls(document,{CodeXml:'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg>',WrapText:'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16-3 3 3 3"/><path d="M3 12h14.5a1 1 0 0 1 0 7H13"/><path d="M3 19h6"/><path d="M3 5h18"/></svg>',Copy:'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>',Check:'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'});
 const defaultPage=$('#profile').hidden?'home':'about';
 let outline=[],selected=-1,pinned=null;
 const resizeOutline=new ResizeObserver(()=>trackSection(true));
@@ -186,14 +194,15 @@ function route(){
  document.title=(active?.title||(about?'About':'Amr Khaled'))+' · ByteSlayer';
  if(active){
   const p=active,next=posts[(posts.indexOf(p)+1)%posts.length];
-  reader.innerHTML=`<a class="back" href="#${current}"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg> All ${current==='blog'?'blog posts':'writeups'}</a><div class="origin">${p.source}<i></i>${p.topic}</div><h1>${p.title}</h1>${byline(p)}<div class="reading"><article></article><aside aria-label="On this page"><b>On this page</b><div class="toc-links"></div></aside></div>`;
-  if(p.url)reader.querySelector('.byline').insertAdjacentHTML('beforeend',`<i></i><a href="${p.url}" rel="noreferrer" target="_blank">Original on Medium ↗</a>`);
+  reader.innerHTML=`<a class="back" href="#${current}"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg> All ${current==='blog'?'blog posts':'writeups'}</a><div class="origin">${escapeHTML(p.source)}<i></i>${escapeHTML(p.topic)}</div><h1>${escapeHTML(p.title)}</h1>${byline(p)}<div class="reading"><article></article><aside aria-label="On this page"><b>On this page</b><div class="toc-links"></div></aside></div>`;
+  if(p.url)reader.querySelector('.byline').insertAdjacentHTML('beforeend',`<i></i><a href="${escapeHTML(p.url)}" rel="noreferrer" target="_blank">Original on Medium ↗</a>`);
   const article=$('article');article.append($('#post-'+p.slug).content.cloneNode(true));
   $('aside').prepend($('#img-'+p.slug).content.cloneNode(true));
   setupCode(article);
-  if(p.slug==='webstrike')article.querySelector('a[href*="cyberdefenders.org"]').textContent='Open the CyberDefenders lab ↗';
+  const lab=article.querySelector('a[href*="cyberdefenders.org"]');
+  if(p.slug==='webstrike'&&lab)lab.textContent='Open the CyberDefenders lab ↗';
   buildOutline(article);
-  article.insertAdjacentHTML('beforeend',`<a class="next" href="#${next.slug}">Read next · ${next.title} <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>`);
+  article.insertAdjacentHTML('beforeend',`<a class="next" href="#${next.slug}">Read next · ${escapeHTML(next.title)} <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>`);
  }
  document.body.classList.toggle('reading-mode',!!active);
  if(key==='ctf-results'){

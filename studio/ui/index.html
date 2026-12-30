@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ByteSlayer Studio</title>
+<link rel="icon" href="/assets/luffy.jpg"><link rel="stylesheet" href="/studio.css">
+<link rel="stylesheet" href="/tokens.css"></head>
+<body>
+<div id="workspace">
+ <div class="rail">
+  <div class="brand"><img src="/assets/luffy.jpg" alt=""><div>ByteSlayer<small>STUDIO</small></div></div>
+  <nav id="nav" aria-label="Library"></nav>
+  <div class="railFoot">
+   <button id="settings"><i data-i="Settings2"></i>Workspace</button>
+   <a target="_blank" rel="noreferrer" href="https://bytesl4y3r.github.io/"><i data-i="Globe"></i>Live site<i data-i="ArrowUpRight"></i></a>
+   <div class="owner"><span>AK</span><div>Amr Khaled<small><b></b> Local workspace</small></div></div>
+  </div>
+ </div>
+ <main>
+  <div class="top"><button id="toggle" class="icon" aria-label="Menu"><i data-i="Menu"></i></button>
+   <label class="search"><i data-i="Search"></i><input type="search" aria-label="Search library" placeholder="Search articles…" id="search"><kbd>Ctrl K</kbd></label>
+   <button id="new" class="primary"><i data-i="Plus"></i>New article</button>
+  </div>
+  <section class="page">
+   <div class="banner"><div><h1 id="section">All articles</h1><div id="summary"></div></div></div>
+   <div class="listbar"><h2 id="subtitle">Library</h2>
+    <select id="filter" aria-label="Filter by status"><option value="">All statuses</option><option>Published</option><option>Edited</option><option>Draft</option></select>
+    <select id="sort" aria-label="Sort articles"><option value="date">Newest first</option><option value="modified">Last edited</option><option value="title">Title A–Z</option></select>
+   </div>
+   <div id="library" aria-live="polite"></div>
+  </section>
+ </main>
+</div>
+<section id="editing" hidden>
+ <div class="editorTop">
+  <button id="back" class="sub"><i data-i="ArrowLeft"></i> Library</button>
+  <span id="saved" role="status"></span>
+  <div class="end">
+   <a id="obsidian" class="icon" title="Open in Obsidian" aria-label="Open in Obsidian"><i data-i="Gem"></i></a>
+   <button id="versions" class="icon" title="Version history" aria-label="Version history"><i data-i="History"></i></button>
+   <button id="preview" class="soft"><i data-i="Eye"></i>Preview</button>
+   <button id="publish" class="primary">Publish<i data-i="ArrowUpRight"></i></button>
+   <button id="panel" class="icon" aria-label="Toggle properties" title="Properties"><i data-i="PanelRight"></i></button>
+  </div>
+ </div>
+ <div class="editGrid">
+  <div class="canvas">
+   <div class="tools"><div class="modes"><button data-mode="markdown" class="active">Markdown</button><button data-mode="visual">Visual</button></div>
+   <div id="tools"></div><button id="split" class="icon" title="Live preview" aria-label="Live preview" aria-pressed="false"><i data-i="PanelRight"></i></button></div>
+   <div id="conflict" hidden>Obsidian changed this file. Save a copy of your edits before reloading. <button id="backup">Download my text</button><button id="reload">Reload from disk</button></div>
+   <div class="pageBody">
+    <div id="kind"></div>
+    <textarea id="title" rows="1" aria-label="Article title" placeholder="Untitled"></textarea>
+    <textarea id="markdown" aria-label="Article Markdown" spellcheck="false" placeholder="Start writing in Markdown, or paste a screenshot…"></textarea>
+    <div id="visual" hidden></div>
+   </div>
+   <div class="stats" id="stats"></div>
+  </div>
+  <div id="live" hidden><div class="stats">Live preview</div><iframe title="Live preview" sandbox="allow-same-origin"></iframe></div>
+  <div class="properties">
+   <div class="propsTitle"><h3>Article details</h3><button id="closePanel" class="icon" aria-label="Close properties"><i data-i="X"></i></button></div>
+   <button id="cover" title="Choose cover"><img alt="Article cover"><span><i data-i="Images"></i> Change cover</span></button>
+   <div id="fields"></div>
+   <button id="medialink" class="soft"><i data-i="Images"></i>Article images</button>
+   <button id="remove" class="danger"></button>
+  </div>
+ </div>
+ <input type="file" id="upload" hidden accept="image/jpeg,image/png,image/webp">
+</section>
+<dialog id="modal"><div class="modalTop"><h2></h2><button id="close" class="icon" aria-label="Close"><i data-i="X"></i></button></div><div id="content"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="/studio.js"></script>
+</body>
+</html>
