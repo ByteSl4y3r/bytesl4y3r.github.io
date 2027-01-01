@@ -1,6 +1,6 @@
 # The Watchman’s Residue
 
-**Holmes CTF 2025** · 2025-09-28 · Amr Khaled (ByteSlayer) · [Original on Medium](https://medium.com/@amrk5204/holmes-ctf-2025-the-watchmans-residue-b1f534616c15)
+**Holmes CTF** · 2025-09-28 · Amr Khaled (ByteSlayer) · [Original on Medium](https://medium.com/@amrk5204/holmes-ctf-2025-the-watchmans-residue-b1f534616c15)
 
 Hi there, I hope you all are doing well. This is my write-up from Holmes CTF 2025.
 
@@ -388,6 +388,6 @@ my teammates:
 
 [Loay Salah](https://medium.com/u/d18e9a6da5bf)
 
-[Abdelrahman Malavi](https://medium.com/u/a9b04edbc26e)
+[Abdelrahman Malavi](https://m4l4vi.github.io/)
 
 [Ahmed Fawzy](https://medium.com/u/60104696b5bc)

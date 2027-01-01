@@ -12,8 +12,9 @@
     "title": "The Watchman’s Residue",
     "source": "Holmes CTF",
     "topic": "DFIR",
-    "date": "28 Sep 2025",
-    "keys": "Windows, logs, registry, digital forensics"
+    "date": "28 Sept 2025",
+    "keys": "Windows, logs, registry, digital forensics",
+    "cover": "watchmans-residue"
   },
   {
     "slug": "victoris-osint",
