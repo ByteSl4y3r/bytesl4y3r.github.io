@@ -386,7 +386,7 @@ Let’s keep in touch:
 
 my teammates:
 
-[Loay Salah](https://medium.com/u/d18e9a6da5bf)
+[Loay Salah](https://prankster.gitbook.io/prankster)
 
 [Abdelrahman Malavi](https://m4l4vi.github.io/)
 
